@@ -1,6 +1,6 @@
 import React, { useRef } from "react";
 import { useReducedMotion } from "framer-motion";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Mail } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, Mail } from "lucide-react";
 import { Link } from "react-router-dom";
 import { GithubIcon } from "../components/icons/GithubIcon";
 import NewsletterNotice from "../components/NewsletterNotice";
@@ -455,6 +455,43 @@ function HeroSection({
   );
 }
 
+const sshCommand = "ssh ssh.clh.lol";
+
+function SshCallout() {
+  const [copyState, setCopyState] = React.useState<"idle" | "copied" | "manual">("idle");
+
+  async function copyCommand() {
+    try {
+      await navigator.clipboard.writeText(sshCommand);
+      setCopyState("copied");
+    } catch {
+      setCopyState("manual");
+    }
+  }
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
+        <p className="text-sm text-white/70">Portfolio over SSH</p>
+        <div className="inline-flex items-center rounded-lg border border-white/10 bg-white/[0.03]">
+          <code className="select-text whitespace-nowrap px-3 text-sm text-white/90">{sshCommand}</code>
+          <button
+            type="button"
+            aria-label="Copy SSH command"
+            onClick={copyCommand}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-r-lg border-l border-white/10 text-white/70 transition-colors hover:bg-white/5 hover:text-white"
+          >
+            {copyState === "copied" ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
+          </button>
+        </div>
+      </div>
+      <p role="status" className={copyState === "manual" ? "mt-2 text-sm text-white/70" : "sr-only"}>
+        {copyState === "copied" ? "SSH command copied to clipboard." : copyState === "manual" ? "Select and copy the command manually." : ""}
+      </p>
+    </div>
+  );
+}
+
 function PhilosophySection() {
   const paragraphs = [
     "I'm a student developer. I build small tools, websites, and a homelab from whatever hardware I have around.",
@@ -682,13 +719,13 @@ export default function Home({
       <HeroSection
         prefersReducedMotion={prefersReducedMotion}
         subContent={
-          <div className="mt-8 flex w-full flex-col items-center gap-8 text-center md:mt-10">
-            <p className="max-w-3xl text-lg font-light leading-tight tracking-tight text-white/65 sm:text-2xl md:text-3xl">
+          <div className="mt-8 flex w-full flex-col items-center gap-3 text-center md:mt-10">
+            <p className="mb-5 max-w-3xl text-lg font-light leading-tight tracking-tight text-white/65 sm:text-2xl md:text-3xl">
               Student developer making{" "}
               <span className="font-normal text-white">a macOS app</span>, websites, and{" "}
               <span className="whitespace-nowrap font-normal text-white">self-hosted tools.</span>
             </p>
-            <div className="flex flex-col items-center gap-4 sm:flex-row">
+            <div className="mb-5 flex flex-col items-center gap-4 sm:flex-row">
               <MagneticButton to="/projects/startle" className="rounded-full bg-white px-10 py-5 font-bold text-black transition-transform hover:scale-105 active:scale-95">
                 <span className="relative z-10 text-xs uppercase tracking-[0.14em]">See Startle</span>
               </MagneticButton>
@@ -736,6 +773,7 @@ export default function Home({
                 </svg>
               </a>
             </div>
+            <SshCallout />
           </div>
         }
       >
