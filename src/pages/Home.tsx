@@ -1,6 +1,6 @@
 import React, { useRef } from "react";
 import { useReducedMotion } from "framer-motion";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, Mail } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, Mail, Terminal, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { GithubIcon } from "../components/icons/GithubIcon";
 import NewsletterNotice from "../components/NewsletterNotice";
@@ -458,6 +458,7 @@ function HeroSection({
 const sshCommand = "ssh ssh.clh.lol";
 
 function SshCallout() {
+  const id = React.useId();
   const [copyState, setCopyState] = React.useState<"idle" | "copied" | "manual">("idle");
 
   async function copyCommand() {
@@ -470,25 +471,52 @@ function SshCallout() {
   }
 
   return (
-    <div>
-      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
-        <p className="text-sm text-white/70">Portfolio over SSH</p>
-        <div className="inline-flex items-center rounded-lg border border-white/10 bg-white/[0.03]">
+    <>
+      <button
+        type="button"
+        popoverTarget={id}
+        onClick={() => setCopyState("idle")}
+        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-4 text-sm text-white/70 transition-colors hover:border-white/20 hover:text-white"
+      >
+        <Terminal size={15} aria-hidden="true" />
+        Try it over SSH
+      </button>
+      <section
+        id={id}
+        popover="auto"
+        aria-labelledby={`${id}-title`}
+        className="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-2.5rem)] w-[22rem] max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-3xl border border-white/15 bg-[#070707] p-5 text-left text-white"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <h2 id={`${id}-title`} className="text-lg font-semibold">Portfolio over SSH</h2>
+          <button
+            type="button"
+            popoverTarget={id}
+            popoverTargetAction="hide"
+            aria-label="Close SSH pop-up"
+            className="-mr-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-white/70 hover:bg-white/5 hover:text-white"
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+        <p className="mb-4 text-sm text-white/70">Run this in your terminal.</p>
+        <div className="flex items-center justify-between rounded-lg border border-white/10 bg-white/[0.03]">
           <code className="select-text whitespace-nowrap px-3 text-sm text-white/90">{sshCommand}</code>
           <button
             type="button"
             aria-label="Copy SSH command"
+            autoFocus
             onClick={copyCommand}
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-r-lg border-l border-white/10 text-white/70 transition-colors hover:bg-white/5 hover:text-white"
           >
             {copyState === "copied" ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
           </button>
         </div>
-      </div>
-      <p role="status" className={copyState === "manual" ? "mt-2 text-sm text-white/70" : "sr-only"}>
-        {copyState === "copied" ? "SSH command copied to clipboard." : copyState === "manual" ? "Select and copy the command manually." : ""}
-      </p>
-    </div>
+        <p role="status" className={copyState === "manual" ? "mt-2 text-sm text-white/70" : "sr-only"}>
+          {copyState === "copied" ? "SSH command copied to clipboard." : copyState === "manual" ? "Select and copy the command manually." : ""}
+        </p>
+      </section>
+    </>
   );
 }
 
