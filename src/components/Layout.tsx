@@ -188,17 +188,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       </main>
 
       <footer className="relative z-10 border-t border-white/[0.06] px-6 pb-24 pt-8 sm:px-8 md:px-24">
-        <div className="mx-auto flex w-full max-w-[100rem] items-center justify-between gap-6">
-          <img
-            src="/signature.svg"
-            alt="Charlie H."
-            loading="lazy"
-            decoding="async"
-            width={820}
-            height={340}
-            className="h-auto w-28 shrink-0 select-none opacity-80 sm:w-36"
-            draggable={false}
-          />
+        <div className="mx-auto flex w-full max-w-[100rem] justify-end">
           <Link
             to="/privacy"
             className="inline-flex min-h-11 items-center text-[10px] font-bold uppercase tracking-[0.2em] text-white/60 transition-colors hover:text-white"

@@ -26,8 +26,5 @@
 /project-previews/*
   Cache-Control: public, max-age=86400, must-revalidate
 
-/signature.svg
-  Cache-Control: public, max-age=86400, must-revalidate
-
 /sw.js
   Cache-Control: no-cache
