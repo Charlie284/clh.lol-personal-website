@@ -1,5 +1,6 @@
 # Universal
 node_modules/
+/node_modules 13-28-24-785/
 dist/
 .prerender/
 build/
