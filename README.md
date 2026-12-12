@@ -50,7 +50,6 @@ docs/                   # Setup, architecture, and contributor guides.
 - [Installation & Quick Start](docs/INSTALL.md)
 - [Contributing Guidelines](docs/CONTRIBUTING.md)
 - [Architecture Overview](docs/ARCHITECTURE.md)
-- [Website → Substack sync](docs/SUBSTACK_SYNC.md) (source checker only; automatic publishing is disabled)
 
 ## Development
 
