@@ -6,10 +6,6 @@ async function openPage(page: Page, path: string) {
   await expect(page.locator('[data-route-ready="true"]')).toBeVisible();
 }
 
-test.beforeEach(async ({ context, baseURL }) => {
-  await context.addCookies([{ name: "clh_cookie_choice", value: "deny", url: baseURL! }]);
-});
-
 test("blog tag menus fit narrow screens, including long selected tags", async ({ page }) => {
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
@@ -122,16 +118,11 @@ test("tablet featured cards stay inside the section gutters", async ({ page }) =
   }
 });
 
-test("mobile privacy choices remain reachable with or without newsletter content", async ({ page, context, baseURL }) => {
+test("mobile privacy link remains reachable from the footer", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await context.addCookies([
-    { name: "clh_cookie_choice", value: "allow-v2", url: baseURL! },
-    { name: "clh_newsletter_subscription_confirmed", value: "1", url: baseURL! },
-  ]);
   for (const path of ["/", "/projects/startle"]) {
     await openPage(page, path);
-    if (path === "/") await expect(page.getByRole("textbox", { name: "Email address" })).toHaveCount(0);
-    const privacy = page.getByRole("contentinfo").getByRole("link", { name: "Privacy and cookie choices" });
+    const privacy = page.getByRole("contentinfo").getByRole("link", { name: "Privacy" });
     await privacy.scrollIntoViewIfNeeded();
     await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
     const linkBox = await privacy.boundingBox();
@@ -193,21 +184,17 @@ test("command keyboard selection stays visible and closing restores the original
   await expect(search).toBeFocused();
 });
 
-test("command palette also makes consent portal controls inactive", async ({ page, context }) => {
-  await context.clearCookies();
-  await openPage(page, "/blog");
-  const consent = page.getByRole("region", { name: "Can I remember this browser?" });
-  await expect(consent).toBeVisible();
-  await page.keyboard.press("Control+k");
-  const palette = page.getByRole("dialog", { name: "Command palette" });
-  await expect(palette).toBeVisible();
-  expect(await page.locator('[aria-labelledby="cookie-consent-heading"]').evaluate((element) => !!element.closest("[inert]"))).toBe(true);
-  const paletteLayer = Number(await palette.evaluate((element) => getComputedStyle(element).zIndex));
-  const consentLayer = Number(await page.locator('[aria-labelledby="cookie-consent-heading"]').evaluate((element) => getComputedStyle(element).zIndex));
-  expect(paletteLayer).toBeGreaterThan(consentLayer);
-  await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "No thanks", exact: true }).click();
-  await expect(consent).toBeHidden();
+test("first-visit controls fit without a consent overlay", async ({ page }) => {
+  for (const [width, height] of [[320, 568], [390, 844], [768, 700], [1280, 720]]) {
+    await page.setViewportSize({ width, height });
+    await openPage(page, "/");
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.getByRole("button", { name: /allow cookies/i })).toHaveCount(0);
+    const ssh = page.getByRole("button", { name: "Try it over SSH" });
+    await expect(ssh).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("link", { name: "See Startle" })).toBeInViewport({ ratio: 1 });
+    await expect(page.locator("header").getByRole("button", { name: "Ask AI about Charlie" })).toBeInViewport({ ratio: 1 });
+  }
 });
 
 test("desktop featured projects support native new-tab and keyboard navigation", async ({ page, context }, testInfo) => {

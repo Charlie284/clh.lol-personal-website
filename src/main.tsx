@@ -10,6 +10,22 @@ import "./assets/styles/index.css";
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("Failed to find the root element");
 
+// Expire only preferences left by earlier versions. Browsers can block cookie access.
+try {
+  const legacyCookies = new Set([
+    "clh_cookie_choice",
+    "clh_newsletter_last_visit",
+    "clh_newsletter_signup_submitted",
+    "clh_newsletter_subscription_confirmed",
+  ]);
+  for (const cookie of document.cookie.split(";")) {
+    const name = cookie.trim().split("=", 1)[0];
+    if (legacyCookies.has(name)) document.cookie = `${name}=; Path=/; Max-Age=0`;
+  }
+} catch {
+  // The site works with cookies disabled.
+}
+
 const app = (
   <React.StrictMode>
     <MDXProvider>

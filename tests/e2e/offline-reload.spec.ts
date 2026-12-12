@@ -25,10 +25,9 @@ for (const route of [
     chunks: ["src/pages/BlogPostPage.tsx", "src/content/blog/2026-08-12-why-i-hate-raycast.mdx"],
   },
 ]) {
-  test(`first direct visit to ${route.path} survives offline reload without HTTP cache`, async ({ page, context, baseURL }) => {
+  test(`first direct visit to ${route.path} survives offline reload without HTTP cache`, async ({ page, context }) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await context.addCookies([{ name: "clh_cookie_choice", value: "deny", url: baseURL! }]);
     await page.goto(route.path);
     await expect(page.locator('[data-route-ready="true"]')).toBeVisible();
     if (route.path.startsWith("/blog/")) {
@@ -58,11 +57,10 @@ for (const route of [
     }
   });
 
-  test(`client-visited ${route.path} reloads offline without a hydration mismatch`, async ({ page, context, baseURL }) => {
+  test(`client-visited ${route.path} reloads offline without a hydration mismatch`, async ({ page, context }) => {
     const errors: string[] = [];
     page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
     page.on("pageerror", (error) => errors.push(error.message));
-    await context.addCookies([{ name: "clh_cookie_choice", value: "deny", url: baseURL! }]);
     await page.goto("/");
     await expect(page.locator('[data-route-ready="true"]')).toBeVisible();
     await page.evaluate(async () => {

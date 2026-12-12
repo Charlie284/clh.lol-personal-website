@@ -14,6 +14,7 @@ type Project = {
 export const projectsList: Project[] = [
   {
     href: "/projects/new-trier-block",
+    img: "/project-previews/new-trier-day-detail.webp",
     title: "New Trier Block",
     desc: "An iOS and Android app for New Trier students, parents, and teachers, with bell schedules, a current-period countdown, and personal class schedules.",
     badge: "Flutter / Dart",
@@ -24,7 +25,7 @@ export const projectsList: Project[] = [
   },
   {
     href: "/projects/startle",
-    img: "/startle-app-icon.webp",
+    img: "/project-previews/startle-dashboard.webp",
     title: "Startle",
     desc: "A macOS menu bar app I am building to schedule local videos. It has timing controls, safety checks, and no cloud account.",
     badge: "Swift / SwiftUI",

@@ -3,16 +3,9 @@ import { useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, Mail, Terminal, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { GithubIcon } from "../components/icons/GithubIcon";
-import NewsletterNotice from "../components/NewsletterNotice";
 import NewsletterSignup from "../components/NewsletterSignup";
 import RouteMeta from "../components/RouteMeta";
 import { projectsList } from "../data/projects";
-import { trackProjectClick } from "../lib/analytics";
-import {
-  hasConfirmedNewsletterSubscription,
-  subscribeToNewsletterPreference,
-} from "../lib/newsletterPreferences";
-
 const subscribeToHydration = () => () => {};
 
 function useHydratedReducedMotion() {
@@ -77,7 +70,6 @@ const MagneticButton = ({
   return to.startsWith("http") ? (
     <a
       href={to}
-      onClick={() => trackProjectClick(to)}
       target="_blank"
       rel="noopener noreferrer"
       data-snap="true"
@@ -86,7 +78,7 @@ const MagneticButton = ({
       {content}
     </a>
   ) : (
-    <Link to={to} onClick={() => trackProjectClick(to)} data-snap="true" className="relative group">
+    <Link to={to} data-snap="true" className="relative group">
       {content}
     </Link>
   );
@@ -132,14 +124,14 @@ function HeroName({ prefersReducedMotion }: { prefersReducedMotion: boolean | nu
     >
       <div
         style={{ fontFamily: '"Charlie Kicker", Fraunces, Georgia, serif' }}
-        className="font-hero text-[clamp(2rem,8vw,4.5rem)] italic text-white/55 leading-none mb-2"
+        className="font-hero text-[clamp(2rem,min(8vw,8svh),4.5rem)] italic text-white/55 leading-none mb-2"
       >
         <span>Hi, I&rsquo;m</span>
       </div>
       <h1
         aria-label="Charlie"
         style={{ fontFamily: '"Charlie Name", Fraunces, Georgia, serif', fontWeight: 600 }}
-        className="font-hero text-[clamp(3.5rem,15vw,12rem)] leading-[0.85] text-white relative"
+        className="font-hero text-[clamp(3.5rem,min(19vw,23svh),12rem)] leading-[0.85] text-white relative"
       >
         <span className="flex items-baseline">
           {heroNameLetters.map((letter, index) => (
@@ -159,17 +151,7 @@ function HeroName({ prefersReducedMotion }: { prefersReducedMotion: boolean | nu
 type FeaturedProject = {
   title: string;
   href: string;
-  media?: {
-    src: string;
-    width: number;
-    height: number;
-    fit: "cover" | "contain";
-    position?: "center" | "top";
-    frameClassName?: string;
-    inset?: boolean;
-    zoom?: boolean;
-  };
-  previewLabel?: string;
+  img?: string;
   previewMeta?: string;
   kicker: string;
   summary: string;
@@ -183,15 +165,7 @@ const projectPool: FeaturedProject[] = projectsList.map((project) => ({
   kicker: project.technologies.join(" / "),
   external: project.target === "_blank",
   previewMeta: `${project.category} · ${project.status}`,
-  ...(project.img ? {
-    media: {
-      src: project.img,
-      width: project.img === "/startle-app-icon.webp" ? 512 : 1440,
-      height: project.img === "/startle-app-icon.webp" ? 512 : 1000,
-      fit: "contain" as const,
-      inset: project.img === "/startle-app-icon.webp",
-    },
-  } : {}),
+  img: project.img,
 }));
 
 const featuredCount = 6;
@@ -237,13 +211,13 @@ function FeaturedWorkSection({
     <section className="relative z-10 border-y border-white/5 bg-[#030303] px-6 py-16 md:px-24 md:py-20">
       <div>
         <div className="mx-auto w-full max-w-[100rem]">
-          <div className="mb-10 flex flex-col justify-between gap-6 md:mb-14 md:flex-row md:items-end">
+          <div className="mb-5 flex flex-col justify-between gap-3 md:mb-8 md:flex-row md:items-end">
             <div className="max-w-3xl">
-              <p className="mb-5 text-[10px] font-bold uppercase tracking-[0.32em] text-white/55">
+              <p className="mb-4 text-xs font-semibold uppercase tracking-[0.16em] text-white/65">
                 Featured Work
               </p>
-              <h2 className="font-serif text-[clamp(2.4rem,7vw,5.5rem)] uppercase leading-[0.92] text-white">
-                A few things I&rsquo;ve built.
+              <h2 className="font-hero text-[clamp(2.4rem,6vw,5.5rem)] leading-[1.05] text-white">
+                A few things I&rsquo;ve <em className="text-white/65">built.</em>
               </h2>
             </div>
             <Link
@@ -317,9 +291,7 @@ function FeaturedWorkSection({
                       if (!selected && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
                         event.preventDefault();
                         selectProject(index);
-                        return;
                       }
-                      trackProjectClick(item.href);
                     }}
                     style={{
                       zIndex: selected ? 3 : 1,
@@ -328,28 +300,12 @@ function FeaturedWorkSection({
                       opacity: selected ? 1 : visible ? 0.65 : 0,
                       transition: prefersReducedMotion ? "none" : "transform 450ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease",
                     }}
-                    className={`coverflow-card ${item.media?.frameClassName ?? "bg-[#101114]"}`}
+                    className="coverflow-card bg-[#101114]"
                   >
-                    {item.media?.inset ? (
-                      <span className="flex h-full w-full items-center justify-center p-[12%]">
-                        <img
-                          src={item.media.src}
-                          alt={`${item.title} preview`}
-                          width={item.media.width}
-                          height={item.media.height}
-                          loading="lazy"
-                          fetchPriority="low"
-                          decoding="async"
-                          draggable={false}
-                          className="aspect-square h-full w-auto max-w-full rounded-[22%] object-contain"
-                        />
-                      </span>
-                    ) : item.media ? (
+                    {item.img ? (
                       <img
-                        src={item.media.src}
+                        src={item.img}
                         alt={`${item.title} preview`}
-                        width={item.media.width}
-                        height={item.media.height}
                         loading="lazy"
                         fetchPriority="low"
                         decoding="async"
@@ -371,8 +327,8 @@ function FeaturedWorkSection({
             <div className="coverflow-details">
               <div aria-live="polite" aria-atomic="true" className="min-w-0">
                 <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-white/60">{project.kicker}</p>
-                <h3 className="font-serif text-3xl uppercase leading-tight sm:text-4xl">
-                  <Link to={project.href} onClick={() => trackProjectClick(project.href)} target={project.external ? "_blank" : undefined} rel={project.external ? "noopener noreferrer" : undefined} className="inline-flex items-center gap-3 hover:text-white/75">
+                <h3 className="font-hero text-3xl leading-tight sm:text-4xl">
+                  <Link to={project.href} target={project.external ? "_blank" : undefined} rel={project.external ? "noopener noreferrer" : undefined} className="inline-flex items-center gap-3 hover:text-white/75">
                     {project.title}<ArrowUpRight size={24} aria-hidden="true" />
                   </Link>
                 </h3>
@@ -437,7 +393,7 @@ function HeroSection({
   }, [prefersReducedMotion]);
 
   return (
-    <div ref={ref} className="relative flex min-h-[min(42rem,85svh)] flex-col items-center justify-center overflow-visible px-6 pb-12 pt-28 md:px-24 md:pb-16 md:pt-32">
+    <div ref={ref} className="relative flex min-h-[min(39rem,82svh)] md:min-h-[min(47rem,90svh)] flex-col items-center justify-center overflow-visible px-6 pb-12 pt-28 md:px-24 md:pb-14 md:pt-32">
       {/* Headline — visible immediately, recedes on scroll */}
       <div
         ref={headline}
@@ -475,11 +431,12 @@ function SshCallout() {
       <button
         type="button"
         popoverTarget={id}
+        aria-label="Try it over SSH"
         onClick={() => setCopyState("idle")}
-        className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-4 text-sm text-white/70 transition-colors hover:border-white/20 hover:text-white"
+        className="inline-flex min-h-11 items-center gap-2 px-2 text-sm text-white/70 transition-colors hover:text-white"
       >
         <Terminal size={15} aria-hidden="true" />
-        Try it over SSH
+        <span><span className="hidden sm:inline">Try it over </span>SSH</span>
       </button>
       <section
         id={id}
@@ -580,7 +537,6 @@ function SystemViewSection({
           <Link
             key={group.id}
             to={group.href}
-            onClick={() => trackProjectClick(group.href)}
             className="group grid gap-5 py-8 sm:py-10 md:grid-cols-2 md:items-start md:gap-x-10 2xl:grid-cols-[minmax(0,0.7fr)_minmax(0,1.1fr)_minmax(0,1fr)_12rem] 2xl:items-center"
             aria-label={`Open ${group.project}`}
           >
@@ -594,13 +550,13 @@ function SystemViewSection({
               {group.tools.map((tool) => (
                 <span
                   key={tool}
-                  className="rounded-full border border-white/[0.08] bg-white/[0.025] px-3 py-2 text-[10px] font-bold uppercase leading-none tracking-[0.16em] text-white/65 transition-colors group-hover:border-white/15"
+                  className="rounded-full border border-white/[0.08] bg-white/[0.025] px-3 py-2 text-xs font-semibold uppercase leading-none tracking-[0.08em] text-white/65 transition-colors group-hover:border-white/15"
                 >
                   {tool}
                 </span>
               ))}
             </div>
-            <span className="inline-flex min-h-11 items-center gap-2 2xl:justify-self-end text-[10px] font-bold uppercase tracking-[0.24em] text-white/55 transition-colors group-hover:text-white">
+            <span className="inline-flex min-h-11 items-center gap-2 2xl:justify-self-end text-xs font-semibold uppercase tracking-[0.1em] text-white/65 transition-colors group-hover:text-white">
               {group.project}
               <ArrowUpRight
                 size={16}
@@ -680,26 +636,8 @@ function FaqSection() {
   );
 }
 
-type HomeProps = {
-  newsletterNoticeEligible?: boolean;
-  onNewsletterNoticeShown?: () => void;
-};
-
-export default function Home({
-  newsletterNoticeEligible,
-  onNewsletterNoticeShown,
-}: HomeProps) {
+export default function Home() {
   const prefersReducedMotion = useHydratedReducedMotion();
-  const [showNewsletterSection, setShowNewsletterSection] = React.useState(true);
-
-  React.useEffect(() => {
-    const updateNewsletterSection = () => {
-      setShowNewsletterSection(!hasConfirmedNewsletterSubscription());
-    };
-
-    updateNewsletterSection();
-    return subscribeToNewsletterPreference(updateNewsletterSection);
-  }, []);
 
   // Keep server markup and the first hydration render identical; shuffle only after mount.
   // The lead card stays fixed so the centered preview never swaps after load.
@@ -747,21 +685,21 @@ export default function Home({
       <HeroSection
         prefersReducedMotion={prefersReducedMotion}
         subContent={
-          <div className="mt-8 flex w-full flex-col items-center gap-3 text-center md:mt-10">
-            <p className="mb-5 max-w-3xl text-lg font-light leading-tight tracking-tight text-white/65 sm:text-2xl md:text-3xl">
-              Student developer making{" "}
-              <span className="font-normal text-white">a macOS app</span>, websites, and{" "}
+          <div className="mt-7 flex w-full flex-col items-center gap-6 text-center md:mt-9">
+            <p className="max-w-2xl text-balance text-lg font-light leading-snug tracking-tight text-white/75 sm:text-2xl md:text-[1.65rem]">
+              Student developer building{" "}
+              <span className="whitespace-nowrap font-normal text-white">a macOS app</span>, websites, and{" "}
               <span className="whitespace-nowrap font-normal text-white">self-hosted tools.</span>
             </p>
-            <div className="mb-5 flex flex-col items-center gap-4 sm:flex-row">
-              <MagneticButton to="/projects/startle" className="rounded-full bg-white px-10 py-5 font-bold text-black transition-transform hover:scale-105 active:scale-95">
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 sm:gap-x-8">
+              <MagneticButton to="/projects/startle" className="rounded-full bg-white px-5 py-4 sm:px-8 font-bold text-black transition-transform hover:scale-105 active:scale-95">
                 <span className="relative z-10 text-xs uppercase tracking-[0.14em]">See Startle</span>
               </MagneticButton>
-              <Link to="/projects" className="inline-flex min-h-11 items-center px-6 text-xs font-bold uppercase tracking-[0.14em] text-white/70 transition-colors hover:text-white">
+              <Link to="/projects" className="inline-flex min-h-11 items-center text-xs font-bold uppercase tracking-[0.1em] text-white/70 transition-colors hover:text-white">
                 All projects →
               </Link>
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+            <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-2 sm:gap-x-3">
               <a
                 href="mailto:Charlie@clh.lol"
                 aria-label="Email Charlie Harper"
@@ -800,8 +738,8 @@ export default function Home({
                   <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.049c.476-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286h-.004ZM5.337 7.433a2.062 2.062 0 1 1 0-4.124 2.062 2.062 0 0 1 0 4.124Zm1.782 13.019H3.555V9h3.564v11.452ZM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003Z" />
                 </svg>
               </a>
+              <SshCallout />
             </div>
-            <SshCallout />
           </div>
         }
       >
@@ -830,22 +768,12 @@ export default function Home({
 
       <FaqSection />
 
-      {showNewsletterSection && (
-        <div
-          id="newsletter"
-          className="relative z-10 scroll-mt-24 border-t border-white/[0.06] bg-[#030303] px-6 py-24 md:px-24 md:py-24"
-        >
-          <NewsletterSignup
-            source="home"
-            className="mx-auto max-w-[100rem]"
-          />
-        </div>
-      )}
-
-      <NewsletterNotice
-        initialIsVisible={newsletterNoticeEligible}
-        onShown={onNewsletterNoticeShown}
-      />
+      <div
+        id="newsletter"
+        className="relative z-10 scroll-mt-24 border-t border-white/[0.06] bg-[#030303] px-6 py-24 md:px-24"
+      >
+        <NewsletterSignup source="home" className="mx-auto max-w-[100rem]" />
+      </div>
     </>
   );
 }

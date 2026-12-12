@@ -1,29 +1,9 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-  hasConfirmedNewsletterSubscription,
-  markNewsletterSubscriptionConfirmed,
-  setCookieConsentChoice,
-} from "../lib/newsletterPreferences";
+import { describe, expect, it } from "vitest";
 import NewsletterSignup from "./NewsletterSignup";
 
-function clearNewsletterCookies() {
-  document.cookie = "clh_cookie_choice=; Path=/; Max-Age=0";
-  document.cookie = "clh_newsletter_signup_submitted=; Path=/; Max-Age=0";
-  document.cookie = "clh_newsletter_subscription_confirmed=; Path=/; Max-Age=0";
-  document.cookie = "clh_newsletter_last_visit=; Path=/; Max-Age=0";
-}
-
 describe("NewsletterSignup", () => {
-  beforeEach(() => {
-    clearNewsletterCookies();
-    setCookieConsentChoice("allow");
-  });
-  afterEach(() => {
-    clearNewsletterCookies();
-  });
-
   it("describes the newsletter and exposes the privacy link", () => {
     render(
       <MemoryRouter>
@@ -60,33 +40,5 @@ describe("NewsletterSignup", () => {
       "https://app.kit.com/forms/9788220/subscriptions",
     );
     expect(form).toHaveAttribute("method", "post");
-  });
-
-  it("does not hide future prompts when a submission is started", () => {
-    render(
-      <MemoryRouter>
-        <NewsletterSignup source="article" />
-      </MemoryRouter>,
-    );
-
-    const form = screen.getByLabelText("Email address").closest("form");
-    expect(form).not.toBeNull();
-    fireEvent.submit(form!);
-
-    expect(hasConfirmedNewsletterSubscription()).toBe(false);
-  });
-
-  it("does not render after a subscription was confirmed", () => {
-    markNewsletterSubscriptionConfirmed();
-
-    render(
-      <MemoryRouter>
-        <NewsletterSignup source="home" />
-      </MemoryRouter>,
-    );
-
-    expect(
-      screen.queryByRole("heading", { name: "Still learning." }),
-    ).not.toBeInTheDocument();
   });
 });

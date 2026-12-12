@@ -3,7 +3,6 @@ import { Link, useLocation } from "react-router-dom";
 import { MotionConfig, useReducedMotion } from "framer-motion";
 import Nav from "./Nav";
 import CommandPalette from "./CommandPalette";
-import AskAI from "./AskAI";
 import PageErrorBoundary from "./PageErrorBoundary";
 
 const Cursor = lazy(() => import("./Cursor"));
@@ -180,20 +179,19 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         aria-hidden="true"
       />
 
-      <AskAI />
       <CommandPalette />
 
       <main id="main-content" tabIndex={-1} className="relative">
         {children}
       </main>
 
-      <footer className="relative z-10 border-t border-white/[0.06] px-6 pb-24 pt-8 sm:px-8 md:px-24">
+      <footer className="relative z-10 border-t border-white/[0.06] px-6 py-8 sm:px-8 md:px-24">
         <div className="mx-auto flex w-full max-w-[100rem] justify-end">
           <Link
             to="/privacy"
-            className="inline-flex min-h-11 items-center text-[10px] font-bold uppercase tracking-[0.2em] text-white/60 transition-colors hover:text-white"
+            className="inline-flex min-h-11 items-center text-xs font-semibold uppercase tracking-[0.1em] text-white/60 transition-colors hover:text-white"
           >
-            Privacy and cookie choices
+            Privacy
           </Link>
         </div>
       </footer>
