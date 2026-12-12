@@ -31,7 +31,7 @@ flowchart TD
   - `Nav` – Top‑right navigation with motion hover effects.
   - `Cursor` – Custom spring‑based cursor that disappears on touch devices.
   - `SharedCard` – Project rows with descriptions, optional previews, and links that preserve the project-list filters when returning from a detail page.
-- **Hooks & Utilities** – Mostly native React hooks (`useState`, `useEffect`, `useTransform`, `useMotionValue`). Small custom hooks handle prerendered navigation and preferences.
+- **Hooks & Utilities** – Mostly native React hooks (`useState`, `useEffect`, `useTransform`, `useMotionValue`). Small custom hooks handle prerendered navigation.
 - **Tailwind Config (`tailwind.config.js`)** – Centralizes colours, fonts, and custom keyframe animations (e.g., background movement).
 - **Page Metadata** – `src/lib/routeMetadata.ts` defines static page metadata and builds the same title, social tags, and article structured data for the browser and static HTML. The server entry supplies blog metadata from the existing MDX index, so the build does not parse frontmatter separately.
 - **Content** – MDX files under `src/content/blog/` provide the blog posts, compiled by `@mdx-js/rollup` in `vite.config.ts`. A metadata-only pipeline strips article bodies for blog listings; the full pipeline adds GitHub-flavored Markdown and syntax highlighting.
@@ -48,9 +48,9 @@ flowchart TD
 
 ## External services and state
 
-- Newsletter forms submit directly to Kit; there is no local subscription backend. The confirmation route controls only a consent-gated display preference, not account verification.
-- `src/lib/analytics.ts` sends a small allowlist of events directly to PostHog only in production, with both optional build variables configured and current cookie consent. No PostHog SDK is loaded. Cloudflare Web Analytics is enabled separately in the hosting dashboard.
-- Browser preferences are handled by `src/lib/newsletterPreferences.ts`; no database is required. The optional Substack checker reads deployed pages and writes ignored local sync state; it is not part of serving or building the site and does not publish automatically.
+- Newsletter forms submit directly to Kit; there is no local subscription backend. Kit handles confirmation and unsubscribe requests.
+- The site stores no visitor preferences. Cloudflare Web Analytics is configured separately in the hosting dashboard.
+- The optional Substack checker reads deployed pages and writes ignored local sync state; it is not part of serving or building the site and does not publish automatically.
 
 ---
 

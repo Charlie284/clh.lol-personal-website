@@ -13,22 +13,9 @@ import {
 import { clientPages } from "./lib/clientPages";
 import Layout from "./components/Layout.tsx";
 import { RouteReadinessContext } from "./lib/routeReadiness";
-import CookieConsent from "./components/CookieConsent.tsx";
 import PageErrorBoundary from "./components/PageErrorBoundary.tsx";
-import {
-  recordNewsletterVisit,
-  shouldShowNewsletterNotice,
-} from "./lib/newsletterPreferences.ts";
-
-const newsletterNoticeEligibleOnPageLoad = shouldShowNewsletterNotice();
-
-type HomePageProps = {
-  newsletterNoticeEligible: boolean;
-  onNewsletterNoticeShown: () => void;
-};
-
 export type AppPageComponents = {
-  Home: ComponentType<HomePageProps>;
+  Home: ComponentType;
   Projects: ComponentType;
   BlogPage: ComponentType;
   BlogPostPage: ComponentType;
@@ -100,27 +87,12 @@ function AnimatedRoutes({ pages }: { pages: AppPageComponents }) {
     Startle,
     NewTrierBlock,
   } = pages;
-  const [newsletterNoticeEligible, setNewsletterNoticeEligible] = useState(
-    newsletterNoticeEligibleOnPageLoad,
-  );
-  const handleNewsletterNoticeShown = useCallback(
-    () => setNewsletterNoticeEligible(false),
-    [],
-  );
-
-  useEffect(() => {
-    recordNewsletterVisit();
-  }, [location.pathname]);
-
   const element = useRoutes([
     {
       path: "/",
       element: (
         <PageWrapper>
-          <Home
-            newsletterNoticeEligible={newsletterNoticeEligible}
-            onNewsletterNoticeShown={handleNewsletterNoticeShown}
-          />
+          <Home />
         </PageWrapper>
       ),
     },
@@ -224,12 +196,7 @@ export function AppContent({
 }: {
   pages?: AppPageComponents;
 }) {
-  return (
-    <>
-      <AnimatedRoutes pages={pages} />
-      <CookieConsent />
-    </>
-  );
+  return <AnimatedRoutes pages={pages} />;
 }
 
 function App() {

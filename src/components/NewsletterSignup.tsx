@@ -1,38 +1,20 @@
 import { ArrowUpRight } from "lucide-react";
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { trackNewsletterSubmission, type NewsletterSource } from "../lib/analytics";
-import {
-  hasConfirmedNewsletterSubscription,
-  subscribeToNewsletterPreference,
-} from "../lib/newsletterPreferences";
 
 type NewsletterSignupProps = {
   className?: string;
-  source: NewsletterSource;
+  source: "home" | "blog" | "article";
 };
 
-export const newsletterFormAction =
+const newsletterFormAction =
   "https://app.kit.com/forms/9788220/subscriptions";
 
 export default function NewsletterSignup({
   className = "",
   source,
 }: NewsletterSignupProps) {
-  const [isHidden, setIsHidden] = useState(false);
   const headingId = `newsletter-${source}-heading`;
   const emailId = `newsletter-${source}-email`;
-
-  useEffect(() => {
-    const updateVisibility = () => {
-      setIsHidden(hasConfirmedNewsletterSubscription());
-    };
-
-    updateVisibility();
-    return subscribeToNewsletterPreference(updateVisibility);
-  }, []);
-
-  if (isHidden) return null;
 
   return (
     <section
@@ -54,14 +36,7 @@ export default function NewsletterSignup({
         </div>
 
         <div>
-          <form
-            action={newsletterFormAction}
-            method="post"
-            data-newsletter-source={source}
-            onSubmit={(event) => {
-              if (event.currentTarget.checkValidity()) trackNewsletterSubmission(source);
-            }}
-          >
+          <form action={newsletterFormAction} method="post">
             <label
               htmlFor={emailId}
               className="mb-3 block text-[10px] font-bold uppercase tracking-[0.28em] text-white/70"

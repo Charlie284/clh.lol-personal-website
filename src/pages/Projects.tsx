@@ -188,7 +188,7 @@ export default function Projects() {
           <button
             type="button"
             onClick={resetFilters}
-            className="mt-8 min-h-11 rounded-full border border-white/15 px-6 text-[10px] font-bold uppercase tracking-[0.24em] text-white/70 transition-colors hover:border-white/40 hover:text-white"
+            className="mt-8 min-h-11 rounded-full border border-white/15 px-6 text-xs font-semibold uppercase tracking-[0.1em] text-white/70 transition-colors hover:border-white/40 hover:text-white"
           >
             Clear filters
           </button>
@@ -220,7 +220,7 @@ function ProjectFilter({
       htmlFor={id}
       className="group flex min-w-0 flex-col gap-2"
     >
-      <span className="text-[10px] font-bold uppercase tracking-[0.24em] text-white/55">
+      <span className="text-xs font-semibold uppercase tracking-[0.1em] text-white/70">
         {label}
       </span>
       <select

@@ -74,7 +74,7 @@ test("prerendered metadata stays stable after hydration", async ({ page, request
     {
       path: "/newsletter-confirmed",
       title: "Newsletter — Charlie H",
-      description: "Confirm your newsletter subscription through Kit and choose whether to hide signup prompts in this browser.",
+      description: "How to confirm your Still Learning newsletter subscription through Kit.",
       robots: "noindex, nofollow",
     },
   ];
@@ -195,21 +195,13 @@ test("prerendered pages hydrate without browser errors", async ({ page }) => {
   }
 });
 
-test("returning visitors hydrate cleanly with saved preferences", async ({
-  context,
-  page,
-}) => {
+test("returning visitors lose only obsolete site cookies", async ({ context, page, baseURL }) => {
   await context.addCookies([
-    {
-      name: "clh_cookie_choice",
-      value: "allow-v2",
-      url: "http://127.0.0.1:43127",
-    },
-    {
-      name: "clh_newsletter_subscription_confirmed",
-      value: "1",
-      url: "http://127.0.0.1:43127",
-    },
+    { name: "clh_cookie_choice", value: "allow-v2", url: baseURL! },
+    { name: "clh_newsletter_subscription_confirmed", value: "1", url: baseURL! },
+    { name: "clh_newsletter_signup_submitted", value: "1", url: baseURL! },
+    { name: "clh_newsletter_last_visit", value: "123", url: baseURL! },
+    { name: "unrelated", value: "keep", url: baseURL! },
   ]);
 
   const errors: string[] = [];
@@ -223,7 +215,8 @@ test("returning visitors hydrate cleanly with saved preferences", async ({
     await page.goto(path);
     await expect(page.locator('[data-route-ready="true"]')).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    expect(errors, `${path} should hydrate cleanly with saved preferences`).toEqual([]);
+    expect(errors, `${path} should hydrate cleanly`).toEqual([]);
+    expect((await context.cookies()).map(cookie => cookie.name)).toEqual(["unrelated"]);
   }
 });
 
@@ -241,7 +234,7 @@ test("primary navigation and command palette reach public routes", async ({
     navigation.getByRole("link", { name: "GitHub profile" }),
   ).toHaveCount(0);
   await expect(
-    navigation.getByRole("link", { name: "Privacy and cookie choices" }),
+    navigation.getByRole("link", { name: "Privacy" }),
   ).toHaveCount(0);
 
   const homeLabel = navigation.getByText("Home", { exact: true });
@@ -253,7 +246,7 @@ test("primary navigation and command palette reach public routes", async ({
   await expect(
     page
       .getByRole("contentinfo")
-      .getByRole("link", { name: "Privacy and cookie choices" }),
+      .getByRole("link", { name: "Privacy" }),
   ).toHaveAttribute("href", "/privacy");
 
   if (!testInfo.project.name.startsWith("mobile")) {
@@ -272,7 +265,7 @@ test("homepage art keeps project previews uncropped", async ({ page }) => {
   await expect(page.locator('[data-route-ready="true"]')).toBeVisible();
   const gallery = page.getByRole("region", { name: "Featured projects" });
   await gallery.scrollIntoViewIfNeeded();
-  await expect(gallery.locator(".coverflow-card img")).toHaveCount(2);
+  await expect(gallery.locator(".coverflow-card img")).toHaveCount(3);
   let checkedImages = 0;
   for (let index = 0; index < 6; index += 1) {
     const selected = gallery.locator('.coverflow-card[data-active="true"]');
@@ -289,7 +282,7 @@ test("homepage art keeps project previews uncropped", async ({ page }) => {
       await expect(selected).not.toHaveAttribute("href", destination);
     }
   }
-  expect(checkedImages).toBe(2);
+  expect(checkedImages).toBe(3);
 });
 
 test("featured work exposes six unique projects through the carousel", async ({ page }) => {

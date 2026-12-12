@@ -415,9 +415,9 @@ p {
 .coverflow-arrow:hover { background-color: rgb(255 255 255 / 12%); }
 .coverflow-arrow:focus-visible { outline: 2px solid white; outline-offset: 4px; }
 @media (max-width: 639px) {
-    .coverflow-stage { height: 18rem; margin-inline: -1rem; }
-    .coverflow-card { width: 74%; height: 85%; }
-    .coverflow-details { flex-direction: column; gap: 1.5rem; min-height: 18rem; margin-top: 1.5rem; }
+    .coverflow-stage { height: clamp(15rem, 66vw, 20rem); margin-inline: -1rem; }
+    .coverflow-card { width: 82%; height: 88%; }
+    .coverflow-details { flex-direction: column; gap: 1.5rem; min-height: 15rem; margin-top: 1.5rem; }
 }
 
 /* Initial HTML is already visible; only client-side destinations fade in. */

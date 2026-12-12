@@ -40,16 +40,16 @@ export default function AskAI() {
         popoverTarget={id}
         aria-label="Ask AI about Charlie"
         onClick={() => setCopyState("idle")}
-        className="fixed bottom-5 right-5 z-[110] flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/10 bg-[#050505]/95 px-4 py-3 backdrop-blur-md text-[10px] font-bold uppercase tracking-[0.24em] text-white/55 transition-colors hover:border-white/20 hover:text-white md:right-24"
+        className="flex min-h-12 min-w-11 flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2 text-xs font-bold uppercase tracking-[0.06em] text-white/70 transition-colors hover:bg-white/5 hover:text-white sm:px-3"
       >
-        <Sparkles size={14} strokeWidth={1.8} aria-hidden="true" />
+        <Sparkles size={18} strokeWidth={1.5} aria-hidden="true" />
         <span>Ask AI</span>
       </button>
       <section
         id={id}
         popover="auto"
         aria-labelledby={`${id}-title`}
-        className="fixed bottom-20 left-auto right-5 top-auto m-0 max-h-[calc(100dvh-6.25rem)] w-[340px] max-w-[calc(100vw-2.5rem)] pointer-events-auto overflow-y-auto rounded-3xl border border-white/15 bg-[#070707] p-5 text-left text-white"
+        className="fixed inset-x-0 bottom-auto top-24 mx-auto my-0 max-h-[calc(100dvh-7rem)] md:top-28 md:max-h-[calc(100dvh-8rem)] w-[340px] max-w-[calc(100vw-2.5rem)] pointer-events-auto overflow-y-auto rounded-3xl border border-white/15 bg-[#070707] p-5 text-left text-white"
       >
         <div className="flex items-start justify-between gap-3">
           <h2 id={`${id}-title`} className="pt-2 text-lg font-semibold">

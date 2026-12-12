@@ -49,7 +49,7 @@ export const staticPageMetadata = {
   },
   "/newsletter-confirmed": {
     title: "Newsletter",
-    description: "Confirm your newsletter subscription through Kit and choose whether to hide signup prompts in this browser.",
+    description: "How to confirm your Still Learning newsletter subscription through Kit.",
     noIndex: true,
   },
 } satisfies Record<string, Omit<RouteMetadata, "path">>;

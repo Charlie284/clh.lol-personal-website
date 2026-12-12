@@ -60,7 +60,7 @@ describe("command palette", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("keeps cookie choices discoverable from every route", async () => {
+  it("keeps the privacy policy discoverable from every route", async () => {
     render(
       <MemoryRouter initialEntries={["/projects"]}>
         <CommandPalette />
@@ -75,7 +75,7 @@ describe("command palette", () => {
     fireEvent.change(search, { target: { value: "cookies" } });
 
     expect(
-      screen.getByRole("option", { name: /Privacy and cookie choices/i }),
+      screen.getByRole("option", { name: /Privacy/i }),
     ).toBeVisible();
     fireEvent.keyDown(search, { key: "Enter" });
 

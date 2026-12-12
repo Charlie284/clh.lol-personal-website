@@ -5,10 +5,6 @@ async function openPage(page: Page, path: string) {
   await expect(page.locator('[data-route-ready="true"]')).toBeVisible();
 }
 
-test.beforeEach(async ({ context, baseURL }) => {
-  await context.addCookies([{ name: "clh_cookie_choice", value: "deny", url: baseURL! }]);
-});
-
 test("article lists keep visible bullet and number markers", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 844 });
   await openPage(page, "/blog/why-every-developer-builds-a-personal-website");
@@ -58,29 +54,6 @@ test("inline article links keep the original archive search", async ({ page }) =
   await expect(page.getByRole("status")).toHaveText("1 post matches your filters");
 });
 
-test("newsletter preference is explicit, consented, and survives reloads", async ({ page, context, baseURL }) => {
-  await context.addCookies([{ name: "clh_cookie_choice", value: "allow-v2", url: baseURL! }]);
-  await openPage(page, "/newsletter-confirmed");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Thanks for reading.");
-  await expect(page.getByText(/Cookies are allowed/)).toBeVisible();
-  expect((await context.cookies()).some(cookie => cookie.name === "clh_newsletter_subscription_confirmed")).toBe(false);
-  await page.getByRole("button", { name: "Hide signup prompts", exact: true }).press("Enter");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Signup prompts are hidden.");
-  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
-  for (const path of ["/", "/blog", "/blog/why-i-used-rust-to-calculate-pi"]) {
-    await openPage(page, path);
-    await expect(page.getByRole("textbox", { name: "Email address", exact: true })).toHaveCount(0);
-  }
-  await page.reload();
-  await expect(page.locator('[data-route-ready="true"]')).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Email address", exact: true })).toHaveCount(0);
-  await openPage(page, "/privacy");
-  await page.getByRole("button", { name: "Decline cookies", exact: true }).click();
-  await openPage(page, "/newsletter-confirmed");
-  await expect(page.getByRole("button", { name: "Hide signup prompts", exact: true })).toBeDisabled();
-  await expect(page.getByText(/You declined preference cookies/)).toBeVisible();
-});
-
 test("command arrows continue moving focus after Tab reaches the options", async ({ page }) => {
   await openPage(page, "/blog");
   await page.keyboard.press("Control+k");
@@ -98,23 +71,4 @@ test("command arrows continue moving focus after Tab reaches the options", async
   await projects.press("ArrowUp");
   await expect(home).toBeFocused();
   await expect(home).toHaveAttribute("aria-selected", "true");
-});
-
-test("returning-visitor notice stays clear of Ask AI on mobile", async ({ page, context, baseURL }) => {
-  for (const width of [320, 390]) {
-    await context.addCookies([
-      { name: "clh_cookie_choice", value: "allow-v2", url: baseURL! },
-      { name: "clh_newsletter_last_visit", value: String(Date.now() - 91 * 24 * 60 * 60 * 1000), url: baseURL! },
-    ]);
-    await page.setViewportSize({ width, height: 844 });
-    await openPage(page, "/");
-    const notice = page.locator('[aria-labelledby="newsletter-notice-heading"]');
-    await expect(notice).toBeVisible();
-    const noticeBox = await notice.boundingBox();
-    const askBox = await page.getByRole("button", { name: "Ask AI about Charlie" }).boundingBox();
-    expect(noticeBox!.y + noticeBox!.height + 12).toBeLessThanOrEqual(askBox!.y);
-    await notice.getByRole("button", { name: "Get new posts", exact: true }).click();
-    await expect(notice.getByRole("textbox", { name: "Email address", exact: true })).toBeVisible();
-    await expect(notice.getByRole("button", { name: "Sign me up", exact: true })).toBeVisible();
-  }
 });
