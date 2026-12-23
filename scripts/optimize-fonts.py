@@ -11,9 +11,19 @@ FONTS = Path(__file__).resolve().parents[1] / "src/assets/fonts"
 # keep the complete source font as a unicode-range fallback.
 BASIC = set(range(0x20, 0x7F)) | set(range(0x2000, 0x2070)) | {0xA0, 0xA9, 0xB7}
 
+# "Hi, I’m" plus the greetings in src/lib/holidays.ts.
+KICKERS = "Hi, I’m Happy New Year Valentine’s Pi Day It’s my birthday! Halloween holidays Easter 4th of July Programmer’s Thanksgiving"
+
 
 def write_font(source, output, axes, characters=None):
-    font = instantiateVariableFont(TTFont(FONTS / source, recalcTimestamp=False), axes, inplace=False)
+    font = TTFont(FONTS / source, recalcTimestamp=False)
+    if characters and ord("ı") in characters:
+        # Fraunces has a dotless i only as the base of accented letters.
+        dotless = font["glyf"]["iacute"].components[0].glyphName
+        for table in font["cmap"].tables:
+            if table.isUnicode():
+                table.cmap[ord("ı")] = dotless
+    font = instantiateVariableFont(font, axes, inplace=False)
     if characters is not None:
         subset = Subsetter(options=Options())
         subset.populate(unicodes=characters)
@@ -24,8 +34,8 @@ def write_font(source, output, axes, characters=None):
 
 
 write_font("fraunces-latin.woff2", "fraunces-text.woff2", {"SOFT": 0, "wght": (500, 900)}, BASIC)
-write_font("fraunces-latin.woff2", "fraunces-name.woff2", {"opsz": 144, "SOFT": 100, "wght": 600}, set(map(ord, "Charlie")))
-write_font("fraunces-latin.woff2", "fraunces-kicker.woff2", {"opsz": 40, "SOFT": 50, "wght": 500}, set(map(ord, "Hi, I’m")))
+write_font("fraunces-latin.woff2", "fraunces-name.woff2", {"opsz": 144, "SOFT": 100, "wght": 600}, set(map(ord, "Charlieı")))
+write_font("fraunces-latin.woff2", "fraunces-kicker.woff2", {"opsz": 40, "SOFT": 50, "wght": 500}, set(map(ord, KICKERS)))
 write_font("outfit-latin.woff2", "outfit-text.woff2", {"wght": (300, 700)}, BASIC)
 write_font("syne-latin.woff2", "syne-headings.woff2", {"wght": (700, 800)}, BASIC)
 
