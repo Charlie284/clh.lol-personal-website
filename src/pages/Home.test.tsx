@@ -85,8 +85,10 @@ describe("Holidays", () => {
     [3, 14, "Happy Pi Day, I’m"],
     [4, 17, "It’s my birthday! I’m"],
     [3, 28, "Happy Easter, I’m"],
+    [5, 4, "May the 4th be with you, I’m"],
     [7, 4, "Happy 4th of July, I’m"],
     [9, 13, "Happy Programmer’s Day, I’m"],
+    [9, 19, "Ahoy, I’m"],
     [10, 31, "Happy Halloween, I’m"],
     [11, 25, "Happy Thanksgiving, I’m"],
   ])("replaces the dot on %i/%i without changing the heading", (month, day, greeting) => {
@@ -95,6 +97,13 @@ describe("Holidays", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Charlie" })).toBeInTheDocument();
     expect(container.querySelector("[data-holiday-dot]")).toBeInTheDocument();
     expect(container.querySelector("[data-snow]")).not.toBeInTheDocument();
+  });
+
+  it("turns the i upside down on April 1 and says nothing about it", () => {
+    const container = renderOn(4, 1);
+    expect(screen.getByText("Hi, I’m")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Charlie" })).toBeInTheDocument();
+    expect(container.querySelector("[data-upside-down]")).toHaveTextContent("i");
   });
 
   it("snows only at Christmas", () => {

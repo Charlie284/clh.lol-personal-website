@@ -63,7 +63,7 @@ function HeroName({ prefersReducedMotion, holiday }: { prefersReducedMotion: boo
       <div
         className="font-hero text-[clamp(2rem,min(8vw,8svh),4.5rem)] font-medium italic text-white/65 leading-none mb-2 whitespace-nowrap"
       >
-        {holiday
+        {holiday?.greeting
           ? <span className="inline-block -translate-y-[0.3em] text-[min(0.7em,6vw)]">{holiday.greeting}</span>
           : <span>Hi, I&rsquo;m</span>}
       </div>
