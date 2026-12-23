@@ -1,0 +1,98 @@
+.egg-say { position: fixed; z-index: 170; bottom: 1.5rem; left: 50%; translate: -50% 0; width: max-content; max-width: min(34rem, calc(100vw - 2.5rem)); padding: .9rem 1.4rem; border: 1px solid rgb(255 255 255 / 16%); border-radius: 1rem; background: #0b0b0c; color: #fff; font: italic 1.1rem/1.4 Fraunces, Georgia, serif; text-align: center; pointer-events: none; animation: egg-rise .3s cubic-bezier(.2, 1.2, .4, 1); }
+@keyframes egg-rise { from { opacity: 0; transform: translateY(12px); } }
+
+/* Terminals sit below the custom cursor, which is z-160. */
+.egg-shade { position: fixed; inset: 0; z-index: 155; display: grid; place-items: center; padding: 1.25rem; background: rgb(0 0 0 / 78%); outline: none; }
+.egg-term { width: min(46rem, 100%); min-width: 0; overflow: hidden; border: 1px solid rgb(255 255 255 / 16%); border-radius: .8rem; background: #0a0b0d; color: #d6d9df; animation: egg-rise .25s ease-out; }
+.egg-term header { display: flex; align-items: center; gap: .45rem; padding: .7rem .9rem; background: #15171b; color: rgb(255 255 255 / 65%); font-size: .78rem; }
+.egg-term header :is(i, button) { position: relative; width: .75rem; height: .75rem; border-radius: 50%; background: #3b3e45; }
+.egg-term header button { background: #ff5f57; }
+/* A dot is a small thing to hit with a thumb. */
+.egg-term header button::after { content: ""; position: absolute; inset: -1rem; }
+.egg-term header span { margin-left: .5rem; }
+.egg-term pre { min-height: 15rem; max-height: 65dvh; overflow: auto; padding: 1.2rem 1.3rem 1.5rem; font: .88rem/1.55 ui-monospace, Menlo, monospace; white-space: pre; }
+@media (max-width: 640px) { .egg-term pre { font-size: .7rem; } }
+.egg em { color: #ff6842; font-style: normal; }
+.egg-term b { color: #fff; }
+.egg-ok { color: #5fd08a; }
+.egg-term .egg-vim { position: relative; min-height: 22rem; }
+.egg-vim i { color: #4c7bd9; font-style: normal; }
+.egg-vim span { position: absolute; left: 1.3rem; bottom: .8rem; }
+.egg-vim span::after { content: "▌"; animation: egg-blink 1s steps(2) infinite; }
+@keyframes egg-blink { to { opacity: 0; } }
+
+.egg-void { position: fixed; inset: 0; z-index: 180; display: grid; place-items: center; padding: 1.25rem; color: #cfd2d8; outline: none; }
+.egg-void-black { background: #000; }
+.egg-void pre { width: min(30rem, 100%); min-height: 31rem; font: .95rem/1.55 ui-monospace, Menlo, monospace; white-space: pre-wrap; }
+
+.egg-download { width: min(25rem, 100%); padding: 1.6rem; border-radius: 1rem; background: #f3f3f5; color: #1c1c1f; }
+.egg-download progress { width: 100%; height: .6rem; margin: 1rem 0 .5rem; accent-color: #2d6cdf; }
+.egg-download span { color: #56565c; font-size: .85rem; font-variant-numeric: tabular-nums; }
+
+.egg-pi { position: fixed; inset: 0; z-index: 1; width: 100vw; height: 100vh; pointer-events: none; }
+.egg-quiz { position: fixed; z-index: 120; bottom: 6.5rem; left: 50%; translate: -50% 0; width: min(44rem, calc(100vw - 2.5rem)); padding: 1.1rem 1.4rem; border: 1px solid rgb(255 255 255 / 16%); border-radius: 1rem; background: #0b0b0c; color: #fff; text-align: center; animation: egg-rise .3s ease-out; }
+.egg-quiz:focus-within { border-color: rgb(255 255 255 / 45%); }
+.egg-quiz b { display: block; overflow-wrap: anywhere; font: 600 clamp(1.3rem, 5vw, 2rem)/1.25 ui-monospace, Menlo, monospace; }
+.egg-quiz s { color: #ff6842; }
+.egg-quiz p { color: rgb(255 255 255 / 65%); }
+.egg-quiz input { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 1rem; }
+
+.egg-droste { position: fixed; inset: 0; z-index: 156; overflow: hidden; background: #000; outline: none; }
+.egg-droste div { position: absolute; inset: 0; overflow: hidden; }
+.egg-droste div div { inset: 32%; box-shadow: 0 0 0 3px rgb(255 255 255 / 25%); }
+.egg-droste img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+
+.egg-scare { position: fixed; inset: 0; z-index: 180; background: #000; outline: none; }
+.egg-scare video { width: 100%; height: 100%; object-fit: cover; }
+
+.egg-tag { position: fixed; z-index: 45; right: 1.5rem; bottom: 1.5rem; min-width: 11rem; overflow: hidden; border-radius: .6rem; background: #fff; color: #111; text-align: center; rotate: 3deg; }
+.egg-tag small { display: block; padding: .35rem; background: #d0303f; color: #fff; font-size: .75rem; font-weight: 700; }
+.egg-tag b { display: block; padding: .6rem 1rem .75rem; font-size: 1.05rem; }
+.egg-tag button { position: absolute; top: 0; right: 0; min-width: 2.75rem; min-height: 2.75rem; padding: 0 .5rem 1.2rem 1.2rem; color: #fff; line-height: 1; }
+
+.egg-dark { position: fixed; inset: 0; z-index: 145; pointer-events: none; background: radial-gradient(circle 160px at var(--x) var(--y), rgb(255 214 140 / 10%) 0, rgb(0 0 0 / 25%) 55%, rgb(0 0 0 / 98.5%) 100%); }
+
+.egg-snore, .egg-alarm { position: fixed; z-index: 161; pointer-events: none; color: #fff; font: italic 600 1.6rem Fraunces, Georgia, serif; }
+.egg-snore i { position: absolute; opacity: 0; animation: egg-snore 2.7s ease-out infinite; }
+.egg-snore i:nth-child(2) { animation-delay: .9s; }
+.egg-snore i:nth-child(3) { animation-delay: 1.8s; }
+@keyframes egg-snore { 0% { transform: translate(8px, -14px) scale(.5); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate(38px, -84px) scale(1.4); opacity: 0; } }
+.egg-asleep .custom-cursor > div { height: 4px; margin-top: -2px; }
+
+.egg-stamps { display: flex; justify-content: center; gap: .35rem; margin-bottom: .6rem; }
+.egg-stamps i { width: .75rem; height: .75rem; border: 1px solid rgb(255 255 255 / 45%); border-radius: 50%; }
+.egg-stamps .egg-stamped { border-color: #f0b849; background: #f0b849; }
+
+.egg-outside { position: fixed; inset: 0; z-index: 155; overflow: hidden; background: linear-gradient(#3f6fae, #a9b7cf 38%, #f0d3a4 55%, #5c6f35 55.2%, #24300f); outline: none; }
+.egg-outside canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.egg-outside div { position: absolute; inset: 15% 1.25rem auto; text-align: center; color: #fff; text-shadow: 0 1px 3px rgb(20 40 70 / 35%), 0 2px 30px rgb(20 40 80 / 55%); }
+.egg-outside h2 { font: 600 clamp(4.5rem, 14vw, 9rem)/1 Fraunces, Georgia, serif; }
+.egg-outside p { margin: .4rem 0 1.8rem; font: italic 500 clamp(1.8rem, 5vw, 3rem)/1.2 Fraunces, Georgia, serif; }
+.egg-outside button { text-shadow: none; }
+body:has(> .egg-outside) .egg-say { display: none; }
+
+.egg-award { overflow-y: auto; }
+.egg-award > div { width: min(58rem, 100%, 118dvh); min-width: 0; }
+.egg-paper-tilt { position: relative; transition: transform .25s ease-out; box-shadow: 0 30px 80px rgb(0 0 0 / 60%); }
+.egg-paper-tilt canvas { display: block; width: 100%; height: auto; }
+.egg-paper-tilt i { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; background: linear-gradient(105deg, transparent calc(var(--shine, 20%) - 22%), rgb(255 255 255 / 85%) var(--shine, 20%), transparent calc(var(--shine, 20%) + 22%)); }
+.egg-award form { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1.4rem; }
+.egg-award label { display: flex; flex: 1 1 16rem; align-items: center; gap: .75rem; color: rgb(255 255 255 / 75%); white-space: nowrap; }
+.egg-award input { flex: 1; min-width: 0; min-height: 2.75rem; padding: 0 1rem; border: 1px solid rgb(255 255 255 / 25%); border-radius: .6rem; background: #0b0b0c; color: #fff; font-size: 1rem; }
+
+.egg-resume { display: none; }
+@media print {
+  /* Only the homepage gets one, so every other page still prints as itself. */
+  body:has(> .egg-resume) > :not(.egg-resume) { display: none !important; }
+  html:has(.egg-resume), body:has(> .egg-resume) { background: #fff !important; }
+  .egg-resume { display: block; color: #111; font: 11.5pt/1.5 Georgia, serif; }
+  .egg-resume h1 { font-size: 30pt; line-height: 1.1; }
+  .egg-resume h2 { margin: 1.4rem 0 .4rem; border-bottom: 1px solid #999; font-size: 14pt; }
+  .egg-resume dt { font-weight: 700; }
+  .egg-resume dd { margin: 0 0 .6rem; }
+  .egg-resume footer { margin-top: 2rem; color: #555; font-style: italic; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .egg, .egg * { animation: none !important; }
+  .egg-snore i { opacity: 1; }
+}

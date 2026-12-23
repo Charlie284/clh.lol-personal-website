@@ -36,6 +36,7 @@ const holidays = [
   { id: "christmas", days: () => ["12-23", "12-24", "12-25", "12-26"], greeting: "Happy holidays, I’m" },
 ] as const;
 
+export const holidayIds = holidays.map(({ id }) => id);
 export type Holiday = (typeof holidays)[number];
 
 /** Uses the visitor's local date. `/?holiday=<id>` previews one on any day. */

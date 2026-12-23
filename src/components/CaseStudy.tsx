@@ -8,6 +8,10 @@ import RouteMeta from "./RouteMeta";
 type CaseStudyProps = {
   path: keyof typeof staticPageMetadata;
   title: string;
+  /** Names the easter egg behind the title. */
+  titleEgg?: string;
+  /** Sits on the title line. */
+  icon?: ReactNode;
   lead: string;
   facts: string[][];
   /** Full-width material between the introduction and the body. */
@@ -17,7 +21,7 @@ type CaseStudyProps = {
   children: ReactNode;
 };
 
-export default function CaseStudy({ path, title, lead, facts, artifact, aside, children }: CaseStudyProps) {
+export default function CaseStudy({ path, title, titleEgg, icon, lead, facts, artifact, aside, children }: CaseStudyProps) {
   const projectsReturnTo = usePrerenderedReturnTo("/projects");
 
   return (
@@ -27,7 +31,10 @@ export default function CaseStudy({ path, title, lead, facts, artifact, aside, c
         <ArrowLeft size={16} aria-hidden="true" /> All projects
       </Link>
       <header className="page-intro">
-        <h1 className="page-title">{title}</h1>
+        <div className="flex items-center gap-4">
+          <h1 className="page-title" data-egg={titleEgg}>{title}</h1>
+          {icon}
+        </div>
         <p className="page-lead mt-5">{lead}</p>
       </header>
 

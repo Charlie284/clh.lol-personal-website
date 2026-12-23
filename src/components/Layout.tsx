@@ -42,6 +42,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     };
   }, [location.key, navigationType]);
 
+  // Easter eggs are never needed, so they load after everything that is.
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    let unmounted = false;
+    import("../eggs").then(({ startEggs }) => { if (!unmounted) stop = startEggs(); }, () => {});
+    return () => { unmounted = true; stop?.(); };
+  }, []);
+
   useEffect(() => {
     const updatePointerEffects = () => {
       // Optional chunks must be fetched under worker control to survive offline reloads.

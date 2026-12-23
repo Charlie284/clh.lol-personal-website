@@ -3,6 +3,7 @@ import {
   BookOpen,
   FileText,
   Briefcase,
+  Egg,
   Home,
   Mail,
   Search,
@@ -12,6 +13,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { getAllBlogPosts } from "../lib/blog";
 import { projectsList } from "../data/projects";
+import { findEggCommand } from "../eggs/commands";
 import { GithubIcon } from "./icons/GithubIcon";
 
 type Command = {
@@ -140,10 +142,15 @@ export default function CommandPalette() {
   const visibleCommands = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return commands;
-    return [...commands, ...contentCommands].filter((command) =>
+    const matches = [...commands, ...contentCommands].filter((command) =>
       `${command.label} ${command.detail} ${command.keywords}`.toLowerCase().includes(q),
     );
-  }, [commands, contentCommands, query]);
+    const found = findEggCommand(query, navigate);
+    if (!found) return matches;
+    const { withResults, ...command } = found;
+    const egg: Command = { ...command, id: `egg-${command.id}`, keywords: "", icon: Egg };
+    return withResults ? [egg, ...matches] : [egg];
+  }, [commands, contentCommands, query, navigate]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {

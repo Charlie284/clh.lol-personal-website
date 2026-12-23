@@ -22,6 +22,7 @@ const artifact = (
       width={1440}
       height={1000}
       loading="eager"
+      data-egg="screenshot"
       className="h-auto w-full rounded-xl border border-white/15"
     />
     <div className="mt-6">
