@@ -58,8 +58,8 @@ for (const chunk of ["index", "BlogPage"] as const) {
       await page.goto("/blog", { waitUntil: "commit" });
       const search = page.getByRole("textbox", { name: "Search blog posts" });
       await expect(search).toBeDisabled();
-      await expect(page.getByRole("button", { name: "Sort order: newest", exact: true })).toBeDisabled();
-      await expect(page.getByRole("button", { name: "Filter by tag: All", exact: true })).toBeDisabled();
+      await expect(page.getByRole("combobox", { name: "Sort order" })).toBeDisabled();
+      await expect(page.getByRole("combobox", { name: "Tag", exact: true })).toBeDisabled();
       await expect(page.getByRole("link", { name: /One from the archive/i })).toBeVisible();
       await expect(page.getByRole("button", { name: "Send me new posts", exact: true })).toBeEnabled();
 

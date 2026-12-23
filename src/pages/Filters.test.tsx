@@ -29,13 +29,13 @@ describe("saved filters", () => {
     expect(onRecoverableError).not.toHaveBeenCalled();
   });
 
-  it("keeps blog menus unavailable in static HTML while article links and newsletter forms still work", () => {
+  it("keeps blog filters unavailable in static HTML while article links and newsletter forms still work", () => {
     const container = document.createElement("div");
     container.innerHTML = renderToString(<MemoryRouter initialEntries={["/blog"]}><BlogPage /></MemoryRouter>);
     const archive = within(container);
 
-    expect(archive.getByRole("button", { name: "Sort order: newest" })).toBeDisabled();
-    expect(archive.getByRole("button", { name: "Filter by tag: All" })).toBeDisabled();
+    expect(archive.getByRole("combobox", { name: "Sort order" })).toBeDisabled();
+    expect(archive.getByRole("combobox", { name: "Tag" })).toBeDisabled();
     expect(archive.getByRole("textbox", { name: "Email address" })).toBeEnabled();
     expect(archive.getByRole("button", { name: "Send me new posts" })).toBeEnabled();
     expect(archive.getAllByRole("link").length).toBeGreaterThan(1);

@@ -6,58 +6,104 @@ async function openPage(page: Page, path: string) {
   await expect(page.locator('[data-route-ready="true"]')).toBeVisible();
 }
 
-test("blog tag menus fit narrow screens, including long selected tags", async ({ page }) => {
+test("blog filters fit narrow screens and keep a visible focus ring", async ({ page }) => {
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await openPage(page, "/blog");
-    await page.getByRole("button", { name: "Filter by tag: All" }).click();
-    const menu = page.locator("#tag-options");
-    for (const selected of [false, true]) {
-      if (selected) {
-        await menu.getByRole("button", { name: "accessibility", exact: true }).click();
-        await page.getByRole("button", { name: "Filter by tag: accessibility" }).click();
-      }
-      const box = await menu.boundingBox();
-      expect(box).not.toBeNull();
+    for (const control of [
+      page.getByRole("textbox", { name: "Search blog posts" }),
+      page.getByRole("combobox", { name: "Sort order" }),
+      page.getByRole("combobox", { name: "Tag", exact: true }),
+    ]) {
+      const box = await control.boundingBox();
       expect(box!.x).toBeGreaterThanOrEqual(20);
       expect(box!.x + box!.width).toBeLessThanOrEqual(width - 20);
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+      await control.focus();
+      await expect(control).toHaveCSS("outline-color", "rgba(255, 255, 255, 0.85)");
     }
   }
 });
 
-test("blog keyboard focus stays visible and returns after menu selection or Escape", async ({ page }) => {
-  await openPage(page, "/blog");
-  const search = page.getByRole("textbox", { name: "Search blog posts" });
-  await search.focus();
-  await expect(search).toHaveCSS("outline-color", "rgba(255, 255, 255, 0.85)");
+test("browser Back returns to the reader's place in a list", async ({ page }) => {
+  for (const [path, link] of [["/blog", /Why I Use Linux/], ["/projects", /Homelab/], ["/", /Homelab|Read how it is set up/]] as const) {
+    await openPage(page, path);
+    await page.locator("#main-content").getByRole("link", { name: link }).first().scrollIntoViewIfNeeded();
+    const before = await page.evaluate(() => window.scrollY);
+    expect(before).toBeGreaterThan(200);
+    await page.locator("#main-content").getByRole("link", { name: link }).first().click();
+    await expect(page).not.toHaveURL(new RegExp(`${path}$`));
+    await expect(page.locator('[data-route-ready="true"]')).toBeVisible();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await page.evaluate(() => window.scrollTo({ top: 400, behavior: "instant" }));
+    await page.goBack();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before - 3);
+    expect(Math.abs(await page.evaluate(() => window.scrollY) - before)).toBeLessThanOrEqual(2);
+  }
+});
 
-  const sort = page.getByRole("button", { name: /Sort order:/ });
-  await sort.press("Enter");
-  await page.locator("#sort-options").getByRole("button", { name: "oldest", exact: true }).press("Enter");
-  await expect(sort).toBeFocused();
-  await expect(sort).toHaveText("Sort: oldest");
+test("the fixed header never covers a focused control", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.startsWith("mobile"));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  for (const path of ["/", "/blog/why-i-hate-raycast"]) {
+    await openPage(page, path);
+    await page.getByRole("contentinfo").getByRole("link", { name: "Privacy" }).focus();
+    for (let index = 0; index < 40; index += 1) {
+      await page.keyboard.press("Shift+Tab");
+      const state = await page.evaluate(() => {
+        const focused = document.activeElement as HTMLElement;
+        if (!focused.closest("#main-content")) return null;
+        const bar = document.querySelector("header")!.firstElementChild!.getBoundingClientRect();
+        const box = focused.getBoundingClientRect();
+        const covered = box.top < bar.bottom && box.bottom <= bar.bottom + 4;
+        return { covered, label: focused.textContent };
+      });
+      if (!state) break;
+      expect(state.covered, `${path}: ${state.label}`).toBe(false);
+    }
+  }
+});
 
-  const tag = page.getByRole("button", { name: "Filter by tag: All" });
-  await tag.press("Enter");
-  await page.locator("#tag-options").getByRole("button", { name: "All", exact: true }).press("Escape");
-  await expect(tag).toBeFocused();
-  await expect(page.locator("#tag-options")).toBeHidden();
+test("the custom cursor sits exactly where a click lands", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.startsWith("mobile"));
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await openPage(page, "/");
+  await expect(page.locator("html")).toHaveClass(/custom-cursor-active/);
+  const link = (await page.locator("header").getByRole("link", { name: "Projects" }).boundingBox())!;
+  for (const [x, y] of [[link.x - 8, link.y + 10], [link.x + 4, link.y + 4], [500, 500]]) {
+    await page.mouse.move(x, y);
+    const dot = await page.locator(".custom-cursor > div").evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    });
+    expect(Math.abs(dot.x - x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(dot.y - y)).toBeLessThanOrEqual(1);
+  }
+});
+
+test("long articles offer a working outline", async ({ page }) => {
+  await openPage(page, "/blog/why-i-hate-raycast");
+  await page.getByText("In this article", { exact: true }).click();
+  const link = page.locator(".article-outline a").nth(3);
+  const id = (await link.getAttribute("href"))!;
+  await link.click();
+  await expect(page).toHaveURL(new RegExp(`${id}$`));
+  await expect.poll(async () => (await page.locator(id).boundingBox())!.y).toBeLessThan(200);
+  expect((await page.locator(id).boundingBox())!.y).toBeGreaterThan(70);
 });
 
 test("blog and project filters survive visiting a result and going back", async ({ page }) => {
   await openPage(page, "/blog");
   const search = page.getByRole("textbox", { name: "Search blog posts" });
   await search.fill("tailscale");
-  await page.getByRole("button", { name: "Sort order: newest" }).click();
-  await page.locator("#sort-options").getByRole("button", { name: "oldest", exact: true }).click();
-  await page.getByRole("button", { name: "Filter by tag: All" }).click();
-  await page.locator("#tag-options").getByRole("button", { name: "networking", exact: true }).click();
+  await page.getByRole("combobox", { name: "Sort order" }).selectOption("oldest");
+  await page.getByRole("combobox", { name: "Tag", exact: true }).selectOption("networking");
   await page.getByRole("link", { name: /Tailscale vs WireGuard/ }).click();
   await expect(page).toHaveURL(/\/blog\/tailscale-vs-wireguard$/);
   await page.goBack();
   await expect(search).toHaveValue("tailscale");
-  await expect(page.getByRole("button", { name: "Sort order: oldest" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Filter by tag: networking" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Sort order", exact: true })).toHaveValue("oldest");
+  await expect(page.getByRole("combobox", { name: "Tag", exact: true })).toHaveValue("networking");
 
   await openPage(page, "/projects");
   const filters = page.getByRole("button", { name: /^Filter projects/ });
@@ -93,28 +139,21 @@ test("newsletter fields keep usable width in both article and page containers", 
   }
 });
 
-test("tablet featured cards stay inside the section gutters", async ({ page }) => {
-  for (const width of [768, 900]) {
+test("homepage work stays inside the section gutters", async ({ page }) => {
+  for (const width of [320, 768, 900, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await openPage(page, "/");
-    const cards = page.locator(".coverflow-stage");
-    await expect(cards).toHaveCount(1);
-    const geometry = await cards.evaluateAll((elements) => elements.map((card) => {
-      const section = card.closest("section")!;
+    const inside = await page.getByRole("region", { name: "Featured projects" }).evaluate((section) => {
       const bounds = section.getBoundingClientRect();
       const style = getComputedStyle(section);
-      const rect = card.getBoundingClientRect();
-      return {
-        left: rect.left,
-        right: rect.right,
-        allowedLeft: bounds.left + parseFloat(style.paddingLeft),
-        allowedRight: bounds.right - parseFloat(style.paddingRight),
-      };
-    }));
-    for (const card of geometry) {
-      expect(card.left).toBeGreaterThanOrEqual(card.allowedLeft - 1);
-      expect(card.right).toBeLessThanOrEqual(card.allowedRight + 1);
-    }
+      const left = bounds.left + parseFloat(style.paddingLeft);
+      const right = bounds.right - parseFloat(style.paddingRight);
+      return Array.from(section.children).every((child) => {
+        const box = child.getBoundingClientRect();
+        return box.left >= left - 1 && box.right <= right + 1;
+      });
+    });
+    expect(inside).toBe(true);
   }
 });
 
@@ -197,59 +236,20 @@ test("first-visit controls fit without a consent overlay", async ({ page }) => {
   }
 });
 
-test("desktop featured projects support native new-tab and keyboard navigation", async ({ page, context }, testInfo) => {
-  await page.addInitScript(() => { Math.random = () => 0.999; });
+test("homepage projects support native new tabs and keyboard navigation", async ({ page, context }, testInfo) => {
   test.skip(testInfo.project.name.startsWith("mobile"));
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.setViewportSize({ width: 1280, height: 900 });
   await openPage(page, "/");
-  const gallery = page.getByRole("region", { name: "Featured projects" });
-  const selected = gallery.locator('.coverflow-card[data-active="true"]');
-  await expect(gallery.locator(".coverflow-card")).toHaveCount(6);
-  await selected.scrollIntoViewIfNeeded();
-  await selected.focus();
-  for (const key of ["ArrowRight", "ArrowRight", "End", "Home", "ArrowLeft"]) {
-    await page.keyboard.press(key);
-    await expect(selected).toBeFocused();
-    await expect(selected).toHaveAttribute("aria-hidden", "false");
-  }
-  // The selection can include external repositories; use an internal case study for navigation.
-  const internal = gallery.locator('.coverflow-card[href^="/projects/"]').first();
-  const href = await internal.getAttribute("href");
-  expect(href).toBeTruthy();
-  // Select it via the controls so offstage links remain unavailable to ordinary clicks.
-  for (let index = 0; index < 6 && await selected.getAttribute("href") !== href; index += 1) {
-    await gallery.getByRole("button", { name: "Next project", exact: true }).click();
-  }
+  const startle = page.getByRole("region", { name: "Featured projects" }).getByRole("link", { name: "Startle", exact: true });
   const newTab = context.waitForEvent("page");
-  await selected.click({ modifiers: ["ControlOrMeta"] });
+  await startle.click({ modifiers: ["ControlOrMeta"] });
   const project = await newTab;
-  await expect(project).toHaveURL(new RegExp(`${href}$`));
+  await expect(project).toHaveURL(/\/projects\/startle$/);
   await expect(page).toHaveURL(/\/$/);
   await project.close();
-  await selected.focus();
+  await startle.focus();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(new RegExp(`${href}$`));
+  await expect(page).toHaveURL(/\/projects\/startle$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
-});
-
-test("blog menus dismiss when keyboard focus leaves them", async ({ page }) => {
-  await openPage(page, "/blog");
-  const sort = page.getByRole("button", { name: "Sort order: newest" });
-  await sort.press("Enter");
-  const lastSort = page.locator("#sort-options").getByRole("button").last();
-  await lastSort.focus();
-  await lastSort.press("Tab");
-  const tag = page.getByRole("button", { name: "Filter by tag: All" });
-  await expect(tag).toBeFocused();
-  await expect(page.locator("#sort-options")).toBeHidden();
-  await tag.press("Enter");
-  const firstTag = page.locator("#tag-options").getByRole("button").first();
-  await firstTag.press("Shift+Tab");
-  await expect(tag).toBeFocused();
-  await tag.press("Shift+Tab");
-  await expect(sort).toBeFocused();
-  await expect(page.locator("#tag-options")).toBeHidden();
 });
 
 test("blog result feedback and reset preserve unrelated URL parameters", async ({ page }) => {
@@ -261,8 +261,8 @@ test("blog result feedback and reset preserve unrelated URL parameters", async (
   const search = page.getByRole("textbox", { name: "Search blog posts" });
   await expect(search).toBeFocused();
   await expect(search).toHaveValue("");
-  await expect(page.getByRole("button", { name: "Sort order: newest" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Filter by tag: All" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Sort order", exact: true })).toHaveValue("newest");
+  await expect(page.getByRole("combobox", { name: "Tag", exact: true })).toHaveValue("All");
   await expect(feedback).toHaveText(/\d+ posts in the archive/);
   await search.fill("tailscale");
   await expect(feedback).toHaveText("1 post matches your filters");
@@ -279,12 +279,12 @@ test("article navigation moves focus and Back to Blog restores the filtered arch
   await expect(page).toHaveURL(/\/blog\?q=tailscale&sort=oldest&tag=networking$/);
   await expect(page.getByRole("heading", { level: 1, name: "Blog" })).toBeFocused();
   await expect(page.getByRole("textbox", { name: "Search blog posts" })).toHaveValue("tailscale");
-  await expect(page.getByRole("button", { name: "Sort order: oldest" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Filter by tag: networking" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Sort order", exact: true })).toHaveValue("oldest");
+  await expect(page.getByRole("combobox", { name: "Tag", exact: true })).toHaveValue("networking");
 });
 
 
-test("FAQ answers and capability actions stay within their rows", async ({ page }) => {
+test("FAQ answers stay within their rows", async ({ page }) => {
   for (const width of [320, 768, 1100, 1280, 1536]) {
     await page.setViewportSize({ width, height: 900 });
     await openPage(page, "/");
@@ -300,14 +300,6 @@ test("FAQ answers and capability actions stay within their rows", async ({ page 
       expect(question.questionFits).toBe(true);
       expect(question.separated).toBe(true);
     }
-    const rows = await page.getByRole("region", { name: "What I work with" }).getByRole("link").evaluateAll((elements) => elements.map((row) => {
-      const bounds = row.getBoundingClientRect();
-      return Array.from(row.children).every((child) => {
-        const box = child.getBoundingClientRect();
-        return box.left >= bounds.left - 1 && box.right <= bounds.right + 1;
-      });
-    }));
-    expect(rows.every(Boolean)).toBe(true);
   }
 });
 

@@ -1,12 +1,13 @@
 import React, { useRef } from "react";
 import { useReducedMotion } from "framer-motion";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, Mail, Terminal, X } from "lucide-react";
+import { ArrowUpRight, Check, Copy, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { HolidayLetter, Snow } from "../components/Holidays";
-import { GithubIcon } from "../components/icons/GithubIcon";
 import NewsletterSignup from "../components/NewsletterSignup";
 import RouteMeta from "../components/RouteMeta";
 import { projectsList } from "../data/projects";
+import { formatBlogDate, getAllBlogPosts } from "../lib/blog";
+import { hidePopoverOnFocusLeave } from "../lib/popover";
 import { getHoliday, type Holiday } from "../lib/holidays";
 const subscribeToHydration = () => () => {};
 
@@ -20,75 +21,6 @@ function useHydratedReducedMotion() {
 // Static HTML is built on some other day, so the date only applies after hydration.
 const getCurrentHoliday = () => getHoliday();
 const useHoliday = () => React.useSyncExternalStore(subscribeToHydration, getCurrentHoliday, () => undefined);
-
-const MagneticButton = ({
-  children,
-  to,
-  className,
-}: {
-  children: React.ReactNode;
-  to: string;
-  className?: string;
-}) => {
-  const ref = React.useRef<HTMLDivElement>(null);
-  const [isMobile, setIsMobile] = React.useState(false);
-  const prefersReducedMotion = useHydratedReducedMotion();
-
-  React.useEffect(() => {
-    setIsMobile(window.matchMedia("(pointer: coarse)").matches);
-  }, []);
-
-  const move = (x: number, y: number) => {
-    const element = ref.current?.parentElement;
-    if (!element) return;
-    element.style.setProperty("--magnetic-x", `${x}px`);
-    element.style.setProperty("--magnetic-y", `${y}px`);
-  };
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (isMobile || prefersReducedMotion) return;
-    const rect = ref.current?.getBoundingClientRect();
-    if (rect) move((e.clientX - rect.left - rect.width / 2) * 0.35, (e.clientY - rect.top - rect.height / 2) * 0.35);
-  };
-  const handleMouseLeave = () => move(0, 0);
-
-  const magneticEnabled = !isMobile && !prefersReducedMotion;
-
-  const content = (
-    <>
-      <div
-        ref={ref}
-        onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
-        style={{ transform: "translate(var(--magnetic-x, 0px), var(--magnetic-y, 0px))", transition: "transform 350ms cubic-bezier(0.22, 1, 0.36, 1)" }}
-        className={`relative z-10 ${className}`}
-      >
-        {children}
-      </div>
-      {magneticEnabled && (
-        <div
-          style={{ transform: "translate(var(--magnetic-x, 0px), var(--magnetic-y, 0px))", transition: "transform 350ms cubic-bezier(0.22, 1, 0.36, 1)" }}
-          className="absolute inset-0 bg-white/10 rounded-full blur-xl opacity-0 group-hover:opacity-100 transition-opacity"
-        />
-      )}
-    </>
-  );
-
-  return to.startsWith("http") ? (
-    <a
-      href={to}
-      target="_blank"
-      rel="noopener noreferrer"
-      data-snap="true"
-      className="relative group"
-    >
-      {content}
-    </a>
-  ) : (
-    <Link to={to} data-snap="true" className="relative group">
-      {content}
-    </Link>
-  );
-};
 
 /* ---------- Hero name: per-letter depth + spotlight (no block tilt) ---------- */
 
@@ -129,8 +61,7 @@ function HeroName({ prefersReducedMotion, holiday }: { prefersReducedMotion: boo
       style={{ perspective: 1000, zIndex: 10 }}
     >
       <div
-        style={{ fontFamily: '"Charlie Kicker", Fraunces, Georgia, serif' }}
-        className="font-hero text-[clamp(2rem,min(8vw,8svh),4.5rem)] italic text-white/55 leading-none mb-2 whitespace-nowrap"
+        className="font-hero text-[clamp(2rem,min(8vw,8svh),4.5rem)] font-medium italic text-white/65 leading-none mb-2 whitespace-nowrap"
       >
         {holiday
           ? <span className="inline-block -translate-y-[0.3em] text-[min(0.7em,6vw)]">{holiday.greeting}</span>
@@ -156,213 +87,152 @@ function HeroName({ prefersReducedMotion, holiday }: { prefersReducedMotion: boo
   );
 }
 
-type FeaturedProject = {
-  title: string;
-  href: string;
-  img?: string;
-  previewMeta?: string;
-  kicker: string;
-  summary: string;
-  external?: boolean;
-};
+const homelabServices = [
+  ["Ubuntu Server", "runs on the machine"],
+  ["Docker Compose", "defines the services"],
+  ["Portainer", "checks on the containers"],
+  ["Jellyfin", "plays the media"],
+  ["Homarr", "is the dashboard"],
+];
 
-const projectPool: FeaturedProject[] = projectsList.map((project) => ({
-  title: project.title,
-  href: project.href,
-  summary: project.desc,
-  kicker: project.technologies.join(" / "),
-  external: project.target === "_blank",
-  previewMeta: `${project.category} · ${project.status}`,
-  img: project.img,
-}));
+const smallerProjects = ["Pi Calc", "This Website", "Sysinfo CLI", "Username Generator"]
+  .map((title) => projectsList.find((project) => project.title === title))
+  .filter((project) => project !== undefined);
 
-const featuredCount = 6;
-const leadProject = projectPool.find((project) => project.href === "/projects/startle") ?? projectPool[0];
-const otherProjects = projectPool.filter((project) => project !== leadProject);
+const recentPosts = getAllBlogPosts().slice(0, 3);
 
-function FeaturedWorkSection({
-  featuredProjects,
-  prefersReducedMotion,
-}: {
-  featuredProjects: FeaturedProject[];
-  prefersReducedMotion: boolean | null;
-}) {
-  const [activeProject, setActiveProject] = React.useState(0);
-  const galleryRef = useRef<HTMLDivElement>(null);
-  const gesture = useRef<{ x: number; y: number } | null>(null);
-  const swiped = useRef(false);
-  const selectProject = (index: number) =>
-    setActiveProject((index + featuredProjects.length) % featuredProjects.length);
-  const project = featuredProjects[activeProject];
-
-  React.useEffect(() => {
-    const gallery = galleryRef.current;
-    // Keep card focus with selection, but leave previous/next controls focused.
-    if (gallery?.contains(document.activeElement) && document.activeElement?.matches(".coverflow-card")) {
-      gallery.querySelector<HTMLAnchorElement>('[data-active="true"]')?.focus({ preventScroll: true });
-    }
-  }, [activeProject]);
-
-
-  const handleGalleryKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
-    const next = event.key === "ArrowRight" ? activeProject + 1
-      : event.key === "ArrowLeft" ? activeProject - 1
-      : event.key === "Home" ? 0
-      : event.key === "End" ? featuredProjects.length - 1 : null;
-    if (next === null) return;
-    event.preventDefault();
-    selectProject(next);
-  };
-
+function WorkSection() {
   return (
-    <section className="relative z-10 border-y border-white/5 bg-[#030303] px-6 py-16 md:px-24 md:py-20">
-      <div>
-        <div className="mx-auto w-full max-w-[100rem]">
-          <div className="mb-5 flex flex-col justify-between gap-3 md:mb-8 md:flex-row md:items-end">
-            <div className="max-w-3xl">
-              <p className="mb-4 text-xs font-semibold uppercase tracking-[0.16em] text-white/65">
-                Featured Work
+    <section aria-label="Featured projects" className="shell relative z-10 space-y-20 pb-20 md:space-y-28 md:pb-28">
+      <article>
+        <Link to="/projects/startle" className="group block" aria-labelledby="work-startle">
+          <img
+            src="/project-previews/startle-dashboard.webp"
+            srcSet="/project-previews/startle-dashboard-1200.webp 1200w, /project-previews/startle-dashboard.webp 2100w"
+            sizes="(min-width: 1200px) 1152px, 100vw"
+            loading="lazy"
+            alt="Startle’s macOS dashboard, with scheduling controls and local activity counts"
+            width={2100}
+            height={1440}
+            className="aspect-[4/3] w-full rounded-xl border border-white/15 object-cover object-left-top sm:aspect-[2100/960] sm:object-top"
+          />
+          <div className="mt-6 grid gap-3 md:grid-cols-2 md:gap-10">
+            <h2 id="work-startle" className="section-title">Startle</h2>
+            <div>
+              <p className="copy">
+                A macOS menu bar app that plays your own videos on a schedule. It will not turn on
+                until the emergency stop works.
               </p>
-              <h2 className="font-hero text-[clamp(2.4rem,6vw,5.5rem)] leading-[1.05] text-white">
-                A few things I&rsquo;ve <em className="text-white/65">built.</em>
-              </h2>
-            </div>
-            <Link
-              to="/projects"
-              className="group inline-flex min-h-11 shrink-0 items-center gap-3 whitespace-nowrap text-xs font-bold uppercase tracking-[0.14em] text-white/70 transition-colors hover:text-white"
-            >
-              All projects
-              <ArrowUpRight
-                size={16}
-                strokeWidth={1.8}
-                className="transition-transform group-hover:-translate-y-1 group-hover:translate-x-1"
-              />
-            </Link>
-          </div>
-
-          <div
-            ref={galleryRef}
-            role="region"
-            aria-roledescription="carousel"
-            aria-label="Featured projects"
-            onKeyDown={handleGalleryKeyDown}
-          >
-            <div
-              className="coverflow-stage"
-              onPointerDown={(event) => {
-                if (!event.isPrimary || event.button !== 0) return;
-                gesture.current = { x: event.clientX, y: event.clientY };
-                swiped.current = false;
-              }}
-              onPointerCancel={() => { gesture.current = null; }}
-              onPointerUp={(event) => {
-                const start = gesture.current;
-                gesture.current = null;
-                if (!start) return;
-                const dx = event.clientX - start.x;
-                const dy = event.clientY - start.y;
-                if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-                  swiped.current = true;
-                  selectProject(activeProject + (dx < 0 ? 1 : -1));
-                }
-              }}
-              onClickCapture={(event) => {
-                if (swiped.current) {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  swiped.current = false;
-                }
-              }}
-            >
-              {featuredProjects.map((item, index) => {
-                const count = featuredProjects.length;
-                const offset = (index - activeProject + count + Math.floor(count / 2)) % count - Math.floor(count / 2);
-                const selected = offset === 0;
-                const visible = Math.abs(offset) <= 1;
-                return (
-                  <Link
-                    key={`${index}:${item.href}`}
-                    to={item.href}
-                    target={item.external ? "_blank" : undefined}
-                    rel={item.external ? "noopener noreferrer" : undefined}
-                    aria-label={selected
-                      ? `Open ${item.title} ${item.external ? "on GitHub" : "case study"}`
-                      : `Select ${item.title}`}
-                    aria-current={selected ? "true" : undefined}
-                    aria-hidden={!visible}
-                    tabIndex={visible ? 0 : -1}
-                    data-active={selected}
-                    draggable={false}
-                    onDragStart={(event) => event.preventDefault()}
-                    onClick={(event) => {
-                      if (!selected && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
-                        event.preventDefault();
-                        selectProject(index);
-                      }
-                    }}
-                    style={{
-                      zIndex: selected ? 3 : 1,
-                      pointerEvents: visible ? "auto" : "none",
-                      transform: selected ? "none" : `translateX(${offset * 68}%) scale(0.76) rotateY(${prefersReducedMotion ? 0 : offset * -22}deg)`,
-                      opacity: selected ? 1 : visible ? 0.65 : 0,
-                      transition: prefersReducedMotion ? "none" : "transform 450ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease",
-                    }}
-                    className="coverflow-card bg-[#101114]"
-                  >
-                    {item.img ? (
-                      <img
-                        src={item.img}
-                        alt={`${item.title} preview`}
-                        loading="lazy"
-                        fetchPriority="low"
-                        decoding="async"
-                        draggable={false}
-                        className="h-full w-full object-contain"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full flex-col justify-between p-5 sm:p-8 md:p-10">
-                        <p className="text-[10px] uppercase tracking-[0.12em] text-white/85 sm:text-xs">{item.previewMeta}</p>
-                        <p className="font-serif text-[clamp(1.35rem,3.5vw,3.5rem)] uppercase leading-tight [overflow-wrap:anywhere]">{item.title}</p>
-                        <p className="text-xs text-white/85 sm:text-sm">{item.kicker}</p>
-                      </div>
-                    )}
-                  </Link>
-                );
-              })}
-            </div>
-
-            <div className="coverflow-details">
-              <div aria-live="polite" aria-atomic="true" className="min-w-0">
-                <p className="mb-3 text-xs font-bold uppercase tracking-[0.16em] text-white/60">{project.kicker}</p>
-                <h3 className="font-hero text-3xl leading-tight sm:text-4xl">
-                  <Link to={project.href} target={project.external ? "_blank" : undefined} rel={project.external ? "noopener noreferrer" : undefined} className="inline-flex items-center gap-3 hover:text-white/75">
-                    {project.title}<ArrowUpRight size={24} aria-hidden="true" />
-                  </Link>
-                </h3>
-                <p className="mt-4 max-w-xl text-base leading-relaxed text-white/65">{project.summary}</p>
-              </div>
-              <div className="flex items-center gap-3 self-start" aria-label="Project controls">
-                <button type="button" onClick={() => selectProject(activeProject - 1)} aria-label="Previous project" className="coverflow-arrow"><ArrowLeft size={20} /></button>
-                <span className="min-w-12 text-center text-xs tabular-nums text-white/65">{String(activeProject + 1).padStart(2, "0")} / {String(featuredProjects.length).padStart(2, "0")}</span>
-                <button type="button" onClick={() => selectProject(activeProject + 1)} aria-label="Next project" className="coverflow-arrow"><ArrowRight size={20} /></button>
-              </div>
+              <p className="mt-3 flex flex-wrap items-baseline gap-x-5 gap-y-1">
+                <span className="text-link group-hover:decoration-white">Read the case study</span>
+                <span className="meta">Swift, SwiftUI, in progress</span>
+              </p>
             </div>
           </div>
+        </Link>
+      </article>
+
+      <article>
+        {/* The panel continues the app's own background color. */}
+        <Link
+          to="/projects/new-trier-block"
+          aria-labelledby="work-new-trier"
+          className="group grid overflow-hidden rounded-xl bg-[#ebc450] text-black md:grid-cols-2"
+        >
+          <div className="flex flex-col p-6 sm:p-10 lg:p-14">
+            <h2 id="work-new-trier" className="section-title !text-black">New Trier Block</h2>
+            <p className="mt-4 max-w-[30rem] text-[1.0625rem] leading-relaxed text-black/80">
+              Which period is it, and how much time is left? A bell-schedule app for New Trier
+              students, parents, and teachers.
+            </p>
+            <p className="mt-6 flex flex-wrap items-baseline gap-x-5 gap-y-1 md:mt-auto">
+              <span className="font-medium underline decoration-black/40 underline-offset-4 group-hover:decoration-black">Read the case study</span>
+              <span className="text-sm text-black/75">Flutter for iOS and Android, in progress</span>
+            </p>
+          </div>
+          <div className="mx-auto h-72 w-full max-w-[22rem] overflow-hidden px-6 sm:h-96 md:h-[30rem] md:px-0">
+            <img
+              src="/project-previews/new-trier-day-detail.webp"
+              alt="New Trier Block showing the Winnetka bell times for a sample Anchor Day"
+              width={576}
+              height={1247}
+              loading="lazy"
+              className="h-auto w-full"
+            />
+          </div>
+        </Link>
+      </article>
+
+      <article className="grid gap-8 md:grid-cols-2 md:gap-10">
+        <div>
+          <h2 className="section-title">Homelab</h2>
+          <p className="copy mt-4">
+            An old PC that became a server. It is where I learned most of what I know about Linux,
+            containers, and how easily one bad config can break an evening.
+          </p>
+          <Link to="/projects/server" className="text-link mt-3 inline-flex min-h-11 items-center">Read how it is set up</Link>
         </div>
+        <dl className="divide-y divide-white/15 border-y border-white/15">
+          {homelabServices.map(([service, job]) => (
+            <div key={service} className="flex flex-wrap items-baseline justify-between gap-x-6 py-3">
+              <dt className="font-hero text-xl font-semibold sm:text-2xl">{service}</dt>
+              <dd className="text-white/65">{job}</dd>
+            </div>
+          ))}
+        </dl>
+      </article>
+
+      <div>
+        <h2 className="section-title">Smaller things</h2>
+        <ul className="mt-6 divide-y divide-white/15 border-y border-white/15">
+          {smallerProjects.map((project) => {
+            const external = !project.href.startsWith("/");
+            return (
+              <li key={project.href}>
+                <Link
+                  to={project.href}
+                  target={external ? "_blank" : undefined}
+                  rel={external ? "noopener noreferrer" : undefined}
+                  className="group grid gap-x-10 gap-y-1 py-5 md:grid-cols-2"
+                >
+                  <h3 className="item-title underline decoration-transparent underline-offset-[6px] transition-colors group-hover:decoration-white/50">
+                    {project.title}
+                    {external && <ArrowUpRight size={18} aria-hidden="true" className="ml-1.5 inline text-white/65" />}
+                  </h3>
+                  <p className="copy">{project.desc}</p>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+        <Link to="/projects" className="text-link mt-5 inline-flex min-h-11 items-center">See all {projectsList.length} projects</Link>
       </div>
     </section>
   );
 }
 
-type ExpertiseGroup = {
-  id: string;
-  label: string;
-  tools: string[];
-  blurb: string;
-  project: string;
-  href: string;
-};
+function WritingSection() {
+  return (
+    <section aria-labelledby="writing-heading" className="relative z-10 border-t border-white/15 py-16 md:py-24">
+      <div className="shell grid gap-8 md:grid-cols-2 md:gap-10">
+        <div>
+          <h2 id="writing-heading" className="section-title">Lately I wrote</h2>
+          <Link to="/blog" className="text-link mt-3 inline-flex min-h-11 items-center">Read the blog</Link>
+        </div>
+        <ul className="divide-y divide-white/15 border-y border-white/15">
+          {recentPosts.map(({ meta }) => (
+            <li key={meta.slug}>
+              <Link to={`/blog/${meta.slug}`} className="group block py-5">
+                <h3 className="item-title underline decoration-transparent underline-offset-[6px] transition-colors group-hover:decoration-white/50">{meta.title}</h3>
+                <p className="meta mt-1">{formatBlogDate(meta.date)}</p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
 
 /* Hero — the headline responds to scroll, while the value proposition and
    primary actions stay visible from the initial viewport. */
@@ -403,7 +273,7 @@ function HeroSection({
   }, [prefersReducedMotion]);
 
   return (
-    <div ref={ref} className="relative isolate flex min-h-[min(39rem,82svh)] md:min-h-[min(47rem,90svh)] flex-col items-center justify-center overflow-visible px-6 pb-12 pt-28 md:px-24 md:pb-14 md:pt-32">
+    <div ref={ref} className="relative isolate flex min-h-[min(38rem,80svh)] flex-col items-center justify-center overflow-visible px-5 pb-14 pt-24 sm:px-8 md:min-h-[min(42rem,78svh)] md:pb-16 md:pt-28">
       {holiday?.id === "christmas" && <Snow still={Boolean(prefersReducedMotion)} />}
       {/* Headline — visible immediately, recedes on scroll */}
       <div
@@ -421,6 +291,13 @@ function HeroSection({
     </div>
   );
 }
+
+const contactLinks = [
+  { label: "Email", name: "Email Charlie Harper", href: "mailto:Charlie@clh.lol" },
+  { label: "GitHub", name: "Charlie284 on GitHub", href: "https://github.com/Charlie284/" },
+  { label: "X", name: "Charlie_284 on X", href: "https://x.com/Charlie_284" },
+  { label: "LinkedIn", name: "Charlie Harper on LinkedIn", href: "https://www.linkedin.com/in/charlie-harper-ch/" },
+];
 
 const sshCommand = "ssh ssh.clh.lol";
 
@@ -444,19 +321,19 @@ function SshCallout() {
         popoverTarget={id}
         aria-label="Try it over SSH"
         onClick={() => setCopyState("idle")}
-        className="inline-flex min-h-11 items-center gap-2 px-2 text-sm text-white/70 transition-colors hover:text-white"
+        className="press inline-flex min-h-11 items-center px-3 text-[0.9375rem] text-white/70 hover:text-white"
       >
-        <Terminal size={15} aria-hidden="true" />
         <span><span className="hidden sm:inline">Try it over </span>SSH</span>
       </button>
       <section
         id={id}
         popover="auto"
+        onBlur={hidePopoverOnFocusLeave}
         aria-labelledby={`${id}-title`}
-        className="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-2.5rem)] w-[22rem] max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-3xl border border-white/15 bg-[#070707] p-5 text-left text-white"
+        className="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-2.5rem)] w-[22rem] max-w-[calc(100vw-2.5rem)] overflow-y-auto rounded-2xl border border-white/20 bg-[#0b0b0c] p-5 text-left text-white"
       >
         <div className="flex items-center justify-between gap-3">
-          <h2 id={`${id}-title`} className="text-lg font-semibold">Portfolio over SSH</h2>
+          <h2 id={`${id}-title`} className="font-hero text-xl font-semibold">Portfolio over SSH</h2>
           <button
             type="button"
             popoverTarget={id}
@@ -473,7 +350,6 @@ function SshCallout() {
           <button
             type="button"
             aria-label="Copy SSH command"
-            autoFocus
             onClick={copyCommand}
             className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-r-lg border-l border-white/10 text-white/70 transition-colors hover:bg-white/5 hover:text-white"
           >
@@ -488,105 +364,11 @@ function SshCallout() {
   );
 }
 
-function PhilosophySection() {
-  const paragraphs = [
-    "I'm a student developer. I build small tools, websites, and a homelab from whatever hardware I have around.",
-    "Away from the keyboard, I like rebuilding PCs, soldering, and taking electronics apart to see how they work.",
-  ];
-  return (
-    <div className="mx-auto grid w-full max-w-[100rem] grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
-      <div className="w-full min-w-0 lg:contents">
-        <h2 style={{ clipPath: "inset(0 0 0 0)" }} className="mb-8 font-serif text-[clamp(2.25rem,10vw,4.5rem)] text-white leading-[0.9] uppercase lg:mb-0">
-          Software. Servers. <br /> <span className="italic">Still learning.</span>
-        </h2>
-        <div className="space-y-6 text-[clamp(1rem,1.6vw,1.25rem)] text-white/70 leading-relaxed font-light italic">
-          {paragraphs.map((paragraph) => (
-            <p
-              key={paragraph}
-              style={{ opacity: 1, clipPath: "inset(0 0 0 0)", transform: "none" }}
-            >
-              {paragraph}
-            </p>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* Capabilities tied to shipped artifacts instead of an undifferentiated tool wall. */
-function SystemViewSection({
-  expertiseCategories,
-}: {
-  expertiseCategories: ExpertiseGroup[];
-}) {
-  return (
-    <section
-      aria-labelledby="capabilities-heading"
-      className="mx-auto w-full max-w-[100rem]"
-    >
-      <div
-        style={{ opacity: 1, transform: "none" }}
-        className="mb-12 grid gap-8 2xl:grid-cols-[minmax(0,1fr)_minmax(18rem,28rem)] 2xl:items-end 2xl:gap-16"
-      >
-        <h2
-          id="capabilities-heading"
-          className="min-w-0 font-serif text-[clamp(2rem,6.5vw,6rem)] uppercase leading-[0.95] text-white"
-        >
-          What I work with
-        </h2>
-        <p className="w-full max-w-[65ch] text-lg leading-relaxed text-white/65">
-          I mostly build native apps, websites, and the systems behind them. Each one below links to a real project.
-        </p>
-      </div>
-
-      <div
-        style={{ opacity: 1 }}
-        className="divide-y divide-white/[0.08] border-y border-white/[0.08]"
-      >
-        {expertiseCategories.map((group) => (
-          <Link
-            key={group.id}
-            to={group.href}
-            className="group grid gap-5 py-8 sm:py-10 md:grid-cols-2 md:items-start md:gap-x-10 2xl:grid-cols-[minmax(0,0.7fr)_minmax(0,1.1fr)_minmax(0,1fr)_12rem] 2xl:items-center"
-            aria-label={`Open ${group.project}`}
-          >
-            <h3 className="min-w-0 font-serif text-2xl uppercase leading-tight text-white sm:text-3xl">
-              {group.label}
-            </h3>
-            <p className="max-w-[55ch] text-base leading-relaxed text-white/65">
-              {group.blurb}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {group.tools.map((tool) => (
-                <span
-                  key={tool}
-                  className="rounded-full border border-white/[0.08] bg-white/[0.025] px-3 py-2 text-xs font-semibold uppercase leading-none tracking-[0.08em] text-white/65 transition-colors group-hover:border-white/15"
-                >
-                  {tool}
-                </span>
-              ))}
-            </div>
-            <span className="inline-flex min-h-11 items-center gap-2 2xl:justify-self-end text-xs font-semibold uppercase tracking-[0.1em] text-white/65 transition-colors group-hover:text-white">
-              {group.project}
-              <ArrowUpRight
-                size={16}
-                strokeWidth={1.8}
-                className="transition-transform group-hover:-translate-y-1 group-hover:translate-x-1"
-              />
-            </span>
-          </Link>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 const faqItems = [
   {
     question: "Are you available for work?",
     answer:
-      "It depends on school and whatever I am building at the time, but I am open to internships, part-time roles, and small contract projects. Email me and I will tell you honestly if I have room.",
+      <>It depends on school and whatever I am building at the time, but I am open to internships, part-time roles, and small contract projects. <a href="mailto:Charlie@clh.lol" className="text-link">Email me</a> and I will tell you honestly if I have room.</>,
   },
   {
     question: "What kind of work do you prefer?",
@@ -605,43 +387,31 @@ const faqItems = [
   },
 ];
 
-function FaqSection() {
+function AboutSection() {
   return (
-    <section
-      id="faq"
-      aria-labelledby="faq-heading"
-      className="relative z-10 scroll-mt-24 border-t border-white/[0.06] bg-[#050505] px-6 py-16 md:px-24 md:py-20"
-    >
-      <div className="mx-auto grid w-full max-w-[100rem] gap-16 lg:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)] lg:gap-24">
-        <div className="lg:sticky lg:top-32 lg:self-start">
-          <h2
-            id="faq-heading"
-            className="font-serif text-[clamp(2.25rem,4vw,4rem)] uppercase leading-[1.05] text-white"
-          >
-            Good to
-            <br />
-            know.
+    <section id="about" aria-labelledby="about-heading" className="relative z-10 border-t border-white/15 py-16 md:py-24">
+      <div className="shell grid gap-14 md:grid-cols-2 md:gap-10">
+        <div className="md:sticky md:top-28 md:self-start">
+          <h2 id="about-heading" className="section-title">
+            Software. Servers.<br /><em className="font-medium text-white/65">Still learning.</em>
           </h2>
-          <p className="mt-8 max-w-sm text-base font-light italic leading-relaxed text-white/70 sm:text-lg">
-            A few things you might want to know before emailing me.
-          </p>
+          <div className="copy mt-6 space-y-4">
+            <p>I&rsquo;m a student developer. I build small tools, websites, and a homelab from whatever hardware I have around.</p>
+            <p>Away from the keyboard, I like rebuilding PCs, soldering, and taking electronics apart to see how they work.</p>
+          </div>
         </div>
 
-        <dl className="border-t border-white/10">
-          {faqItems.map((item) => (
-            <div
-              key={item.question}
-              className="grid min-w-0 gap-3 border-b border-white/10 py-7 sm:py-8"
-            >
-              <dt className="font-hero text-xl font-semibold leading-snug text-white sm:text-2xl">
-                {item.question}
-              </dt>
-              <dd className="max-w-[65ch] text-base font-light leading-relaxed text-white/70 sm:text-lg">
-                {item.answer}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <div id="faq">
+          <h2 className="sr-only">Good to know before emailing me</h2>
+          <dl className="divide-y divide-white/15 border-y border-white/15">
+            {faqItems.map((item) => (
+              <div key={item.question} className="py-6 sm:py-7">
+                <dt className="item-title">{item.question}</dt>
+                <dd className="copy mt-2">{item.answer}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </div>
     </section>
   );
@@ -651,45 +421,6 @@ export default function Home() {
   const prefersReducedMotion = useHydratedReducedMotion();
   const holiday = useHoliday();
 
-  // Keep server markup and the first hydration render identical; shuffle only after mount.
-  // The lead card stays fixed so the centered preview never swaps after load.
-  const [featuredProjects, setFeaturedProjects] = React.useState(() => [leadProject, ...otherProjects.slice(0, featuredCount - 1)]);
-  React.useEffect(() => {
-    const shuffled = [...otherProjects];
-    for (let index = shuffled.length - 1; index > 0; index -= 1) {
-      const other = Math.floor(Math.random() * (index + 1));
-      [shuffled[index], shuffled[other]] = [shuffled[other], shuffled[index]];
-    }
-    setFeaturedProjects([leadProject, ...shuffled.slice(0, featuredCount - 1)]);
-  }, []);
-
-  const expertiseCategories = [
-    {
-      id: "native-apps",
-      label: "Native apps",
-      blurb: "I build Mac apps that use the platform properly, keep data local, and fail without leaving the user stuck.",
-      tools: ["Swift", "SwiftUI", "AppKit", "AVFoundation"],
-      project: "Startle",
-      href: "/projects/startle",
-    },
-    {
-      id: "web-products",
-      label: "Web products",
-      blurb: "I build responsive websites with React, local content, accessible controls, and motion that still works on a phone.",
-      tools: ["TypeScript", "React", "Vite", "MDX"],
-      project: "This Website",
-      href: "/projects/thiswebsite",
-    },
-    {
-      id: "self-hosted-systems",
-      label: "Self-hosted systems",
-      blurb: "I turn spare hardware into private servers, run services in Docker, and fix them when an update breaks something.",
-      tools: ["Linux", "Docker", "Compose", "Portainer"],
-      project: "Server Project",
-      href: "/projects/server",
-    },
-  ];
-
   return (
     <>
       <RouteMeta path="/" />
@@ -698,59 +429,28 @@ export default function Home() {
         prefersReducedMotion={prefersReducedMotion}
         holiday={holiday}
         subContent={
-          <div className="mt-7 flex w-full flex-col items-center gap-6 text-center md:mt-9">
-            <p className="max-w-2xl text-balance text-lg font-light leading-snug tracking-tight text-white/75 sm:text-2xl md:text-[1.65rem]">
-              Student developer building{" "}
-              <span className="whitespace-nowrap font-normal text-white">a macOS app</span>, websites, and{" "}
-              <span className="whitespace-nowrap font-normal text-white">self-hosted tools.</span>
+          <div className="mt-7 flex w-full flex-col items-center gap-6 text-center md:mt-8">
+            <p className="max-w-2xl text-balance text-xl leading-snug text-white/75 sm:text-2xl">
+              Student developer building <span className="whitespace-nowrap text-white">a macOS app</span>, websites, and{" "}
+              <span className="whitespace-nowrap text-white">self-hosted tools.</span>
             </p>
-            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 sm:gap-x-8">
-              <MagneticButton to="/projects/startle" className="rounded-full bg-white px-5 py-4 sm:px-8 font-bold text-black transition-transform hover:scale-105 active:scale-95">
-                <span className="relative z-10 text-xs uppercase tracking-[0.14em]">See Startle</span>
-              </MagneticButton>
-              <Link to="/projects" className="inline-flex min-h-11 items-center text-xs font-bold uppercase tracking-[0.1em] text-white/70 transition-colors hover:text-white">
-                All projects →
-              </Link>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              <Link to="/projects/startle" className="button press">See Startle</Link>
+              <Link to="/projects" className="button button-quiet press">All projects</Link>
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-x-1 gap-y-2 sm:gap-x-3">
-              <a
-                href="mailto:Charlie@clh.lol"
-                aria-label="Email Charlie Harper"
-                className="inline-flex min-h-11 min-w-11 items-center justify-center text-white/70 transition-colors hover:text-white"
-              >
-                <Mail size={15} aria-hidden="true" />
-              </a>
-              <a
-                href="https://github.com/Charlie284/"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Charlie284 on GitHub"
-                className="inline-flex min-h-11 min-w-11 items-center justify-center text-white/70 transition-colors hover:text-white"
-              >
-                <GithubIcon className="h-[15px] w-[15px]" />
-              </a>
-              <a
-                href="https://x.com/Charlie_284"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Charlie_284 on X"
-                className="inline-flex min-h-11 min-w-11 items-center justify-center text-white/70 transition-colors hover:text-white"
-              >
-                <svg viewBox="0 0 24 24" fill="currentColor" className="h-[15px] w-[15px]" aria-hidden="true" focusable="false">
-                  <path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.64 7.584H.47l8.6-9.835L0 1.154h7.594l5.243 6.932 6.064-6.933Zm-1.29 19.49h2.039L6.487 3.24H4.3l13.31 17.403Z" />
-                </svg>
-              </a>
-              <a
-                href="https://www.linkedin.com/in/charlie-harper-ch/"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Charlie Harper on LinkedIn"
-                className="inline-flex min-h-11 min-w-11 items-center justify-center text-white/70 transition-colors hover:text-white"
-              >
-                <svg viewBox="0 0 24 24" fill="currentColor" className="h-[15px] w-[15px]" aria-hidden="true" focusable="false">
-                  <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.049c.476-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286h-.004ZM5.337 7.433a2.062 2.062 0 1 1 0-4.124 2.062 2.062 0 0 1 0 4.124Zm1.782 13.019H3.555V9h3.564v11.452ZM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003Z" />
-                </svg>
-              </a>
+            <div className="flex flex-wrap items-center justify-center">
+              {contactLinks.map(({ label, name, href }) => (
+                <a
+                  key={href}
+                  href={href}
+                  target={href.startsWith("http") ? "_blank" : undefined}
+                  rel={href.startsWith("http") ? "noopener noreferrer" : undefined}
+                  aria-label={name}
+                  className="press inline-flex min-h-11 min-w-11 items-center justify-center px-3 text-[0.9375rem] text-white/70 hover:text-white"
+                >
+                  {label}
+                </a>
+              ))}
               <SshCallout />
             </div>
           </div>
@@ -761,31 +461,11 @@ export default function Home() {
         </div>
       </HeroSection>
 
-      {/* Project evidence follows the introduction directly. */}
-      <FeaturedWorkSection featuredProjects={featuredProjects} prefersReducedMotion={prefersReducedMotion} />
-
-      {/* Artifact-backed capabilities replace the undifferentiated tool wall. */}
-      <section className="relative z-10 bg-[#020202] px-6 py-16 md:px-24 md:py-20" style={{ height: "auto" }}>
-        <div className="px-0">
-          <SystemViewSection expertiseCategories={expertiseCategories} />
-        </div>
-      </section>
-
-      {/* Personal context now follows concrete work instead of delaying it. */}
-      <section className="relative z-10 border-y border-white/5 bg-[#050505] px-6 py-16 md:px-24 md:py-20" style={{ height: "auto" }}>
-        <div className="px-0">
-          <div id="about" className="scroll-mt-24" />
-          <PhilosophySection />
-        </div>
-      </section>
-
-      <FaqSection />
-
-      <div
-        id="newsletter"
-        className="relative z-10 scroll-mt-24 border-t border-white/[0.06] bg-[#030303] px-6 py-24 md:px-24"
-      >
-        <NewsletterSignup source="home" className="mx-auto max-w-[100rem]" />
+      <WorkSection />
+      <WritingSection />
+      <AboutSection />
+      <div id="newsletter" className="relative z-10 border-t border-white/15 py-16 md:py-24">
+        <div className="shell"><NewsletterSignup source="home" /></div>
       </div>
     </>
   );

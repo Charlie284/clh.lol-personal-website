@@ -266,9 +266,9 @@ The website works without cookies and uses Cloudflare Web Analytics for aggregat
 
 The site should not be treated as a static résumé. It is an active project and may change as Charlie redesigns sections, adds work, or revises how projects are presented.
 
-### Server Project
+### Homelab
 
-[Server Project](https://clh.lol/projects/server) documents Charlie’s personal homelab.
+[Homelab](https://clh.lol/projects/server) documents Charlie’s personal homelab.
 
 The project began with hardware left over from a computer that had been upgraded over time. Charlie repurposed the components into a dedicated server and eventually rebuilt the software environment around Ubuntu Server and Docker.
 

@@ -4,12 +4,12 @@ Source for [clh.lol](https://clh.lol), Charlie Harper's personal portfolio and b
 
 ## Key Features & Recent Upgrades
 
-- **Homepage:** A centered hero introduces the site, followed by featured work, capabilities, and personal context.
+- **Homepage:** A centered hero introduces the site, followed by Startle, New Trier Block, the homelab, smaller projects, recent posts, and personal context.
 - **Page Transitions:** Short fades between routes, with reduced-motion support and focus moved to the incoming page heading.
-- **Project Browsing:** A keyboard- and touch-accessible homepage carousel highlights six projects; the `/projects` page provides filters and linked project rows.
+- **Project Browsing:** The `/projects` page provides filters and linked project rows, and `/` or Cmd/Ctrl+K searches projects and posts.
 - **GitHub Profile:** A link in the homepage hero opens the author's GitHub profile.
 - **Responsive Design:** Fully optimized for vertical (mobile) displays with centered layouts and auto-scaling typography.
-- **Custom Interactive Cursor:** A spring-based circle cursor that reacts to clicks and hovers.
+- **Custom Interactive Cursor:** A circle cursor that sits exactly on the pointer and reacts to clicks and hovers.
 - **Integrated Blog:** A dedicated internal blog page for long-form updates.
 - **Build-Time HTML:** Every public route is emitted as complete HTML for search engines, link previews, fast first rendering, and readers without JavaScript. React hydrates the same markup for the existing interactive experience.
 
@@ -20,7 +20,7 @@ Source for [clh.lol](https://clh.lol), Charlie Harper's personal portfolio and b
 - **Language:** [TypeScript](https://www.typescriptlang.org/)
 - **Styling:** [Tailwind CSS](https://tailwindcss.com/) with a small global CSS file for fonts and effects.
 - **Animations:** [Framer Motion](https://www.framer.com/motion/) (Scroll-linked values, springs, and layout animations).
-- **Routing:** [React Router 7](https://reactrouter.com/) (Client-side navigation with scroll-to-top).
+- **Routing:** [React Router 7](https://reactrouter.com/) (Client-side navigation that restores scroll position on Back and Forward).
 - **Content:** Local MDX with YAML frontmatter, GitHub-flavored Markdown, and syntax highlighting via `rehype-pretty-code`.
 - **Testing:** Vitest and Testing Library for unit/component tests; Playwright and axe for browser checks.
 

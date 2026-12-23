@@ -9,9 +9,9 @@ test("article lists keep visible bullet and number markers", async ({ page }) =>
   await page.setViewportSize({ width: 320, height: 844 });
   await openPage(page, "/blog/why-every-developer-builds-a-personal-website");
   const prose = page.locator("article .blog-prose");
-  await expect(prose.locator("ul").first()).toHaveCSS("list-style-type", "disc");
-  await expect(prose.locator("ol").first()).toHaveCSS("list-style-type", "decimal");
-  await expect(prose.locator("ol li")).toHaveCount(3);
+  await expect(prose.locator("> ul").first()).toHaveCSS("list-style-type", "disc");
+  await expect(prose.locator("> ol").first()).toHaveCSS("list-style-type", "decimal");
+  await expect(prose.locator("> ol li")).toHaveCount(3);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 });
 
@@ -24,9 +24,9 @@ test("case-study back link restores the project filters", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "New Trier Block" })).toBeVisible();
   await page.reload();
   await expect(page.locator('[data-route-ready="true"]')).toBeVisible();
-  await expect(page.getByRole("link", { name: "Back to projects", exact: true })).toHaveAttribute("href", "/projects?technology=Flutter&status=In+progress");
+  await expect(page.getByRole("link", { name: "All projects", exact: true })).toHaveAttribute("href", "/projects?technology=Flutter&status=In+progress");
   expect(errors).toEqual([]);
-  await page.getByRole("link", { name: "Back to projects", exact: true }).click();
+  await page.getByRole("link", { name: "All projects", exact: true }).click();
   await expect(page).toHaveURL(/\/projects\?technology=Flutter&status=In\+progress$/);
   await expect(page.getByRole("heading", { level: 1, name: "Things I’ve built.", exact: true })).toBeVisible();
   const filters = page.getByRole("button", { name: /^Filter projects/ });

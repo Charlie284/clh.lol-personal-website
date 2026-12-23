@@ -36,7 +36,7 @@ export const staticPageMetadata = {
     image: "/startle-app-icon.png",
   },
   "/projects/server": {
-    title: "Server Project",
+    title: "Homelab",
     description: "A personal homelab built from repurposed hardware with Ubuntu Server, Docker Compose, Portainer, Jellyfin, and Homarr.",
   },
   "/blog": {

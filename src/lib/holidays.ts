@@ -16,7 +16,7 @@ function easter(year: number) {
 const thanksgiving = (year: number) => new Date(year, 10, 22 + (11 - new Date(year, 10, 1).getDay()) % 7);
 
 // The first match wins: Easter sometimes lands on April 17.
-// New characters in a greeting also need adding to the kicker subset in scripts/optimize-fonts.py.
+// Greetings can use letters, digits, and the punctuation in GREETING in scripts/optimize-fonts.py.
 const holidays = [
   { id: "new-year", days: () => ["12-31", "1-1"], greeting: "Happy New Year, I’m" },
   { id: "valentines", days: () => ["2-14"], greeting: "Happy Valentine’s Day, I’m" },

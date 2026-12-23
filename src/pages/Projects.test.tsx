@@ -9,10 +9,10 @@ import Server from "./projects/Server";
 import ThisWebsite from "./projects/ThisWebsite";
 
 const caseStudies = [
-  { Page: NewTrierBlock, path: "/projects/new-trier-block", title: "New Trier Block", returnLabel: "Back to projects", query: "?ref=portfolio&technology=Flutter", count: 1 },
+  { Page: NewTrierBlock, path: "/projects/new-trier-block", title: "New Trier Block", returnLabel: "All projects", query: "?ref=portfolio&technology=Flutter", count: 1 },
   { Page: Startle, path: "/projects/startle", title: "Startle", returnLabel: "All projects", query: "?ref=portfolio&technology=Swift", count: 1 },
-  { Page: Server, path: "/projects/server", title: "Homelab / Server", returnLabel: "Back to work", query: "?ref=portfolio&category=Infrastructure", count: 1 },
-  { Page: ThisWebsite, path: "/projects/thiswebsite", title: "Personal Website", returnLabel: "All work", query: "?ref=portfolio&technology=React", count: 2 },
+  { Page: Server, path: "/projects/server", title: "Homelab", returnLabel: "All projects", query: "?ref=portfolio&category=Infrastructure", count: 1 },
+  { Page: ThisWebsite, path: "/projects/thiswebsite", title: "This Website", returnLabel: "All projects", query: "?ref=portfolio&technology=React", count: 2 },
 ];
 
 function LocationProbe() {
@@ -51,7 +51,7 @@ describe("Projects", () => {
       target: { value: "React" },
     });
     expect(screen.getByText("Showing 2 of 10")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Personal Website" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "This Website" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Connor’s Website" })).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Status"), {
@@ -61,7 +61,7 @@ describe("Projects", () => {
     // Exiting rows stay mounted during motion; CI can exceed RTL's 1s default.
     await waitFor(() =>
       expect(
-        screen.queryByRole("heading", { name: "Personal Website" }),
+        screen.queryByRole("heading", { name: "This Website" }),
       ).not.toBeInTheDocument(),
       { timeout: 5000 },
     );

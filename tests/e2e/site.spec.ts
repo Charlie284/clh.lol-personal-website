@@ -238,7 +238,7 @@ test("primary navigation and command palette reach public routes", async ({
   ).toHaveCount(0);
 
   const homeLabel = navigation.getByText("Home", { exact: true });
-  await expect(homeLabel).toHaveCSS("font-size", "12px");
+  await expect(homeLabel).toHaveCSS("font-size", "15px");
 
   await navigation.getByRole("link", { name: "Projects" }).click();
   await expect(page).toHaveURL(/\/projects$/);
@@ -259,83 +259,26 @@ test("primary navigation and command palette reach public routes", async ({
   }
 });
 
-test("homepage art keeps project previews uncropped", async ({ page }) => {
-  await page.addInitScript(() => { Math.random = () => 0.999; });
+test("homepage shows real product screens that load", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator('[data-route-ready="true"]')).toBeVisible();
-  const gallery = page.getByRole("region", { name: "Featured projects" });
-  await gallery.scrollIntoViewIfNeeded();
-  await expect(gallery.locator(".coverflow-card img")).toHaveCount(3);
-  let checkedImages = 0;
-  for (let index = 0; index < 6; index += 1) {
-    const selected = gallery.locator('.coverflow-card[data-active="true"]');
-    const destination = (await selected.getAttribute("href"))!;
-    const image = gallery.locator('.coverflow-card[data-active="true"] img');
-    if (await image.count()) {
-      await image.scrollIntoViewIfNeeded();
-      await expect(image).toHaveCSS("object-fit", "contain");
-      await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBe(true);
-      checkedImages += 1;
-    }
-    if (index < 5) {
-      await gallery.getByRole("button", { name: "Next project", exact: true }).click();
-      await expect(selected).not.toHaveAttribute("href", destination);
-    }
+  const images = page.getByRole("region", { name: "Featured projects" }).getByRole("img");
+  await expect(images).toHaveCount(2);
+  for (const image of await images.all()) {
+    await image.scrollIntoViewIfNeeded();
+    await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0)).toBe(true);
   }
-  expect(checkedImages).toBe(3);
 });
 
-test("featured work exposes six unique projects through the carousel", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator('[data-route-ready="true"]')).toBeVisible();
-  const gallery = page.getByRole("region", { name: "Featured projects" });
-  await expect(gallery.locator(".coverflow-card")).toHaveCount(6);
-  const destinations = new Set<string>();
-  for (let index = 0; index < 6; index += 1) {
-    const selected = gallery.locator('.coverflow-card[data-active="true"]');
-    await expect(selected).toHaveAttribute("aria-hidden", "false");
-    const destination = (await selected.getAttribute("href"))!;
-    destinations.add(destination);
-    await expect(gallery.locator('.coverflow-card[aria-hidden="false"]')).toHaveCount(3);
-    if (index < 5) {
-      await gallery.getByRole("button", { name: "Next project", exact: true }).click();
-      await expect(selected).not.toHaveAttribute("href", destination);
-    }
-  }
-  expect(destinations.size).toBe(6);
-});
-
-test("homepage keeps desktop proof readable and the journey concise", async ({
-  page,
-}, testInfo) => {
+test("homepage keeps the journey concise with work visible on arrival", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name.startsWith("mobile"));
-  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
-
-  const toolsCopy = page.getByText(
-    "I mostly build native apps, websites, and the systems behind them. Each one below links to a real project.",
-  );
-  const copyBox = await toolsCopy.boundingBox();
-  expect(copyBox?.width ?? 0).toBeGreaterThanOrEqual(280);
-  expect(copyBox?.height ?? Infinity).toBeLessThan(160);
-  const headingBox = await page.getByRole("heading", { name: "What I work with", exact: true }).boundingBox();
-  expect(headingBox).not.toBeNull();
-  expect(copyBox).not.toBeNull();
-  expect(headingBox!.y + headingBox!.height <= copyBox!.y || headingBox!.x + headingBox!.width <= copyBox!.x).toBe(true);
-  await expect(page.getByRole("link", { name: "Email Charlie Harper", exact: true }).first()).toBeInViewport();
-
-  const pageLength = await page.evaluate(
-    () => document.documentElement.scrollHeight / window.innerHeight,
-  );
-  expect(pageLength).toBeLessThanOrEqual(10);
-
-  const faqTop = await page.locator("#faq").evaluate((element) =>
-    element.getBoundingClientRect().top + window.scrollY,
-  );
-  const newsletterTop = await page.locator("#newsletter").evaluate((element) =>
-    element.getBoundingClientRect().top + window.scrollY,
-  );
-  expect(newsletterTop).toBeGreaterThan(faqTop);
+  await expect(page.getByRole("link", { name: "Email Charlie Harper", exact: true })).toBeInViewport();
+  await expect(page.getByRole("img", { name: /Startle/ })).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollHeight / window.innerHeight)).toBeLessThanOrEqual(10);
+  const top = (selector: string) => page.locator(selector).evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
+  expect(await top("#newsletter")).toBeGreaterThan(await top("#faq"));
 });
 
 test("homepage gives mobile visitors labeled navigation and usable touch targets", async ({
@@ -358,20 +301,12 @@ test("homepage gives mobile visitors labeled navigation and usable touch targets
   await expect(page.getByText("Press / for quick navigation")).toBeHidden();
 });
 
-test("homepage connects capabilities and featured work to real project evidence", async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
+test("homepage links its work to real project evidence", async ({ page }) => {
   await page.goto("/");
-
-  await expect(
-    page.getByRole("region", { name: "Featured projects" }).locator('.coverflow-card[data-active="true"]'),
-  ).toHaveAttribute("href", /^(\/projects\/|https:\/\/github.com\/)/);
-
-  const capabilities = page.getByRole("region", { name: "What I work with" });
-  await expect(capabilities.getByRole("link", { name: /Startle/i })).toBeVisible();
-  await expect(capabilities.getByRole("link", { name: /This Website/i })).toBeVisible();
-  await expect(capabilities.getByRole("link", { name: /Server Project/i })).toBeVisible();
+  const work = page.getByRole("region", { name: "Featured projects" });
+  await expect(work.getByRole("link", { name: "Startle", exact: true })).toHaveAttribute("href", "/projects/startle");
+  await expect(work.getByRole("link", { name: "New Trier Block", exact: true })).toHaveAttribute("href", "/projects/new-trier-block");
+  await expect(work.getByRole("link", { name: "Read how it is set up" })).toHaveAttribute("href", "/projects/server");
 });
 
 test("Startle case-study heading and introduction keep separate geometry", async ({

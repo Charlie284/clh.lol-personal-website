@@ -1,6 +1,6 @@
-import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { MotionConfig, useReducedMotion } from "framer-motion";
+import React, { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigationType } from "react-router-dom";
+import { MotionConfig } from "framer-motion";
 import Nav from "./Nav";
 import CommandPalette from "./CommandPalette";
 import PageErrorBoundary from "./PageErrorBoundary";
@@ -10,20 +10,37 @@ const InteractiveDots = lazy(() => import("./InteractiveDots"));
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const location = useLocation();
-  const prefersReducedMotion = useReducedMotion();
-  const primaryBeam = useRef<HTMLDivElement>(null);
-  const secondaryBeam = useRef<HTMLDivElement>(null);
-  const spotlight = useRef<HTMLDivElement>(null);
+  const navigationType = useNavigationType();
   const progressBar = useRef<HTMLDivElement>(null);
 
-  const [isMobile, setIsMobile] = useState(false);
   const [pointerEffectsEnabled, setPointerEffectsEnabled] = useState(false);
   const previousPathname = useRef<string | null>(null);
+  const scrollPositions = useRef(new Map<string, number>());
+  const savedPosition = useRef<number | undefined>(undefined);
 
-  // Check mobile status once on mount and on resize
+  // The browser restores scroll before a lazy page has its height back, so
+  // history entries remember their own position. Reloads stay with the browser.
+  useLayoutEffect(() => {
+    const positions = scrollPositions.current;
+    // Read this before the page swap can fire a scroll event that overwrites it.
+    savedPosition.current = navigationType === "POP" ? positions.get(location.key) : undefined;
+    const savePosition = () => positions.set(location.key, window.scrollY);
+    const releaseToBrowser = () => { window.history.scrollRestoration = "auto"; };
+    const takeOver = () => { window.history.scrollRestoration = "manual"; };
+    takeOver();
+    window.addEventListener("scroll", savePosition, { passive: true });
+    window.addEventListener("pagehide", releaseToBrowser);
+    window.addEventListener("pageshow", takeOver);
+    return () => {
+      window.removeEventListener("scroll", savePosition);
+      window.removeEventListener("pagehide", releaseToBrowser);
+      window.removeEventListener("pageshow", takeOver);
+      releaseToBrowser();
+    };
+  }, [location.key, navigationType]);
+
   useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.matchMedia("(pointer: coarse)").matches);
+    const updatePointerEffects = () => {
       // Optional chunks must be fetched under worker control to survive offline reloads.
       const canCacheEffects = !import.meta.env.PROD ||
         !("serviceWorker" in navigator) || Boolean(navigator.serviceWorker.controller);
@@ -32,67 +49,65 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
       );
     };
-    checkMobile();
-    window.addEventListener("resize", checkMobile);
-    navigator.serviceWorker?.addEventListener("controllerchange", checkMobile);
+    updatePointerEffects();
+    window.addEventListener("resize", updatePointerEffects);
+    navigator.serviceWorker?.addEventListener("controllerchange", updatePointerEffects);
     return () => {
-      window.removeEventListener("resize", checkMobile);
-      navigator.serviceWorker?.removeEventListener("controllerchange", checkMobile);
+      window.removeEventListener("resize", updatePointerEffects);
+      navigator.serviceWorker?.removeEventListener("controllerchange", updatePointerEffects);
     };
   }, []);
 
-  // A shared fragment must win over the usual page reset. Lazy routes and
-  // article content can mount after navigation, so wait for their target.
+  // A saved position wins on Back and Forward, then a shared fragment, then the
+  // page top. Lazy routes can mount after navigation, so wait for their content.
   useEffect(() => {
+    const isFirstPage = previousPathname.current === null;
     const pathnameChanged = previousPathname.current !== location.pathname;
     previousPathname.current = location.pathname;
-    if (!location.hash) {
-      if (pathnameChanged) window.scrollTo(0, 0);
+    const saved = savedPosition.current;
+
+    let scrollToTarget: () => boolean;
+    if (saved !== undefined) {
+      if (!pathnameChanged) return;
+      scrollToTarget = () => {
+        if (!document.querySelector('[data-route-ready="true"]')) return false;
+        window.scrollTo({ top: saved, behavior: "instant" });
+        return true;
+      };
+    } else if (location.hash) {
+      let targetId: string;
+      try {
+        targetId = decodeURIComponent(location.hash.slice(1));
+      } catch {
+        return;
+      }
+      scrollToTarget = () => {
+        const target = document.getElementById(targetId);
+        if (!target || (target.id !== "main-content" && !target.closest('[data-route-ready="true"]'))) return false;
+        target.scrollIntoView({ block: "start", behavior: "instant" });
+        return true;
+      };
+    } else {
+      if (pathnameChanged && !isFirstPage) window.scrollTo({ top: 0, behavior: "instant" });
       return;
     }
 
-    let targetId: string;
-    try {
-      targetId = decodeURIComponent(location.hash.slice(1));
-    } catch {
-      return;
-    }
-
-    const scrollToFragment = () => {
-      const target = document.getElementById(targetId);
-      if (!target || (target.id !== "main-content" && !target.closest('[data-route-ready="true"]'))) return false;
-      target.scrollIntoView({ block: "start", behavior: "instant" });
-      return true;
-    };
-
-    if (scrollToFragment()) return;
+    if (scrollToTarget()) return;
     const main = document.getElementById("main-content");
     if (!main) return;
     const observer = new MutationObserver(() => {
-      if (scrollToFragment()) observer.disconnect();
+      if (scrollToTarget()) observer.disconnect();
     });
     observer.observe(main, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-route-ready"] });
     return () => observer.disconnect();
-  }, [location.pathname, location.hash]);
+  }, [location.pathname, location.hash, location.key]);
 
-  // Native transforms keep decoration out of the startup animation bundle.
   useEffect(() => {
     let frame = 0;
     const update = () => {
       frame = 0;
-      const y = window.scrollY;
-      const progress = Math.min(1, y / Math.max(1, document.documentElement.scrollHeight - window.innerHeight));
+      const progress = Math.min(1, window.scrollY / Math.max(1, document.documentElement.scrollHeight - window.innerHeight));
       if (progressBar.current) progressBar.current.style.transform = `scaleX(${progress})`;
-      const drift = prefersReducedMotion ? 0 : Math.min(1, y / 2000);
-      const hue = prefersReducedMotion ? 220 : 220 + Math.max(0, 1 - Math.abs(y - 1500) / 1500) * 60;
-      if (primaryBeam.current) {
-        primaryBeam.current.style.transform = `translateX(${-20 + drift * 40}%) rotate(-12deg)`;
-        primaryBeam.current.style.background = `oklch(60% 0.06 ${hue} / 0.05)`;
-      }
-      if (secondaryBeam.current) {
-        secondaryBeam.current.style.transform = `translateY(${10 - drift * 20}%) rotate(8deg)`;
-        secondaryBeam.current.style.background = `oklch(65% 0.05 ${500 - hue} / 0.04)`;
-      }
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
     update();
@@ -103,62 +118,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
     };
-  }, [prefersReducedMotion]);
-
-  useEffect(() => {
-    if (isMobile || prefersReducedMotion) return;
-    let frame = 0;
-    const position = { x: -300, y: -300 };
-    const update = () => {
-      frame = 0;
-      if (spotlight.current) spotlight.current.style.transform = `translate(${position.x}px, ${position.y}px)`;
-    };
-    const move = (event: MouseEvent) => {
-      position.x = event.clientX - 300;
-      position.y = event.clientY - 300;
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    window.addEventListener("mousemove", move, { passive: true });
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("mousemove", move);
-    };
-  }, [isMobile, prefersReducedMotion]);
+  }, []);
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="fixed inset-0 z-0 pointer-events-none bg-[#020203] overflow-hidden text-white">
-        {/* Primary ambient beam — drifts with scroll, hue shifts cool->warm->cool */}
-        <div
-          ref={primaryBeam}
-          style={{ transform: "translateX(-20%) rotate(-12deg)", background: "oklch(60% 0.06 220 / 0.05)" }}
-          className="absolute top-[-20%] left-[-20%] w-[140%] h-[60%] blur-[140px] -rotate-12"
-        />
-
-        {/* Secondary counter-drifting beam — opposite hue, opposite direction */}
-        <div
-          ref={secondaryBeam}
-          style={{ transform: "translateY(10%) rotate(8deg)", background: "oklch(65% 0.05 280 / 0.04)" }}
-          className="absolute bottom-[-20%] right-[-20%] w-[120%] h-[50%] blur-[160px] rotate-[8deg]"
-        />
-
+      <div className="fixed inset-0 z-0 pointer-events-none bg-[#050505] overflow-hidden text-white">
         {pointerEffectsEnabled && location.pathname === "/" && (
           <PageErrorBoundary fallback={null}><Suspense fallback={null}><InteractiveDots /></Suspense></PageErrorBoundary>
         )}
-
-        {!isMobile && (
-          <div
-            ref={spotlight}
-            className="absolute left-0 top-0 z-0 h-[600px] w-[600px] rounded-full will-change-transform"
-            style={{
-              transform: "translate(-300px, -300px)",
-              background:
-                "radial-gradient(circle, rgba(255,255,255,0.06), transparent 40%)",
-            }}
-          />
-        )}
-
-        <div className="absolute inset-0 shadow-[inset_0_0_200px_rgba(0,0,0,1)]" />
       </div>
 
       <a
@@ -175,7 +142,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <div
         ref={progressBar}
         className="fixed left-0 right-0 top-0 z-[60] h-[2px] origin-left bg-white"
-        style={{ transform: "scaleX(0)", transition: "transform 100ms ease-out" }}
+        style={{ transform: "scaleX(0)" }}
         aria-hidden="true"
       />
 
@@ -185,14 +152,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         {children}
       </main>
 
-      <footer className="relative z-10 border-t border-white/[0.06] px-6 py-8 sm:px-8 md:px-24">
-        <div className="mx-auto flex w-full max-w-[100rem] justify-end">
-          <Link
-            to="/privacy"
-            className="inline-flex min-h-11 items-center text-xs font-semibold uppercase tracking-[0.1em] text-white/60 transition-colors hover:text-white"
-          >
-            Privacy
-          </Link>
+      <footer className="relative z-10 border-t border-white/10">
+        <div className="shell flex flex-wrap items-center gap-x-6 py-6 text-[0.9375rem] text-white/70">
+          <a href="mailto:Charlie@clh.lol" className="inline-flex min-h-11 items-center transition-colors hover:text-white">Charlie@clh.lol</a>
+          <a href="https://github.com/Charlie284/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center transition-colors hover:text-white">GitHub</a>
+          <Link to="/privacy" className="inline-flex min-h-11 items-center transition-colors hover:text-white sm:ml-auto">Privacy</Link>
         </div>
       </footer>
     </MotionConfig>
