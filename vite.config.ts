@@ -32,7 +32,7 @@ function rehypeArticleOutline() {
     const sections = tree.children.filter((node) => node.tagName === 'h2').map((heading) => {
       const title = textOf(heading)
       const id = title.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-      heading.properties = { ...heading.properties, id }
+      heading.properties = { ...heading.properties, id, tabIndex: -1 }
       return { id, title }
     })
     if (sections.length < 5) return

@@ -10,8 +10,8 @@ import {
   X,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import type { BlogPost } from "../lib/blog";
-import type { Project } from "../data/projects";
+import { getAllBlogPosts } from "../lib/blog";
+import { projectsList } from "../data/projects";
 import { GithubIcon } from "./icons/GithubIcon";
 
 type Command = {
@@ -37,7 +37,6 @@ export default function CommandPalette() {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
-  const [content, setContent] = useState<{ posts: BlogPost[]; projects: Project[] }>({ posts: [], projects: [] });
 
   const open = () => {
     if (dialogRef.current) return;
@@ -116,18 +115,8 @@ export default function CommandPalette() {
     [navigate],
   );
 
-  // Posts and projects are only needed once somebody searches.
-  useEffect(() => {
-    if (!isOpen) return;
-    let current = true;
-    Promise.all([import("../lib/blog"), import("../data/projects")]).then(([blog, data]) => {
-      if (current) setContent({ posts: blog.getAllBlogPosts(), projects: data.projectsList });
-    }).catch(() => {});
-    return () => { current = false; };
-  }, [isOpen]);
-
   const contentCommands = useMemo<Command[]>(() => [
-    ...content.projects.map((project) => ({
+    ...projectsList.map((project) => ({
       id: `project-${project.href.split("/").pop()}`,
       label: project.title,
       detail: `Project, ${project.technologies.join(", ")}`,
@@ -138,7 +127,7 @@ export default function CommandPalette() {
         else window.open(project.href, "_blank", "noopener,noreferrer");
       },
     })),
-    ...content.posts.map(({ meta }) => ({
+    ...getAllBlogPosts().map(({ meta }) => ({
       id: `post-${meta.slug}`,
       label: meta.title,
       detail: "Post",
@@ -146,7 +135,7 @@ export default function CommandPalette() {
       icon: FileText,
       action: () => navigate(`/blog/${meta.slug}`),
     })),
-  ], [content, navigate]);
+  ], [navigate]);
 
   const visibleCommands = useMemo(() => {
     const q = query.trim().toLowerCase();

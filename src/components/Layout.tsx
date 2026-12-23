@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigationType } from "react-router-dom";
+import { Link, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import { MotionConfig } from "framer-motion";
 import Nav from "./Nav";
 import CommandPalette from "./CommandPalette";
@@ -10,6 +10,7 @@ const InteractiveDots = lazy(() => import("./InteractiveDots"));
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const location = useLocation();
+  const navigate = useNavigate();
   const navigationType = useNavigationType();
   const progressBar = useRef<HTMLDivElement>(null);
 
@@ -25,6 +26,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     // Read this before the page swap can fire a scroll event that overwrites it.
     savedPosition.current = navigationType === "POP" ? positions.get(location.key) : undefined;
     const savePosition = () => positions.set(location.key, window.scrollY);
+    // A page the reader never scrolls still needs a position to return to.
+    if (!positions.has(location.key)) savePosition();
     const releaseToBrowser = () => { window.history.scrollRestoration = "auto"; };
     const takeOver = () => { window.history.scrollRestoration = "manual"; };
     takeOver();
@@ -67,8 +70,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     const saved = savedPosition.current;
 
     let scrollToTarget: () => boolean;
-    if (saved !== undefined) {
-      if (!pathnameChanged) return;
+    // Editing the fragment in the address bar also arrives as a keyless POP.
+    const isFragmentClick = !pathnameChanged && location.hash !== "" && location.key === "default";
+    if (saved !== undefined && !isFragmentClick) {
       scrollToTarget = () => {
         if (!document.querySelector('[data-route-ready="true"]')) return false;
         window.scrollTo({ top: saved, behavior: "instant" });
@@ -85,6 +89,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         const target = document.getElementById(targetId);
         if (!target || (target.id !== "main-content" && !target.closest('[data-route-ready="true"]'))) return false;
         target.scrollIntoView({ block: "start", behavior: "instant" });
+        // Keyboard and screen reader users continue from the section they chose.
+        if (!isFirstPage) target.focus({ preventScroll: true });
         return true;
       };
     } else {
@@ -130,6 +136,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
       <a
         href="#main-content"
+        onClick={(event) => {
+          // The router gives this history entry its own saved scroll position.
+          event.preventDefault();
+          navigate({ search: location.search, hash: "#main-content" }, { state: location.state });
+        }}
         className="skip-link fixed left-4 top-4 z-[200] -translate-y-24 rounded-full bg-white px-5 py-3 text-sm font-semibold text-black transition-transform focus:translate-y-0"
       >
         Skip to main content

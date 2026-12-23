@@ -114,7 +114,7 @@ function WorkSection() {
             alt="Startle’s macOS dashboard, with scheduling controls and local activity counts"
             width={2100}
             height={1440}
-            className="aspect-[4/3] w-full rounded-xl border border-white/15 object-cover object-left-top sm:aspect-[2100/960] sm:object-top"
+            className="aspect-[4/3] w-full rounded-xl object-cover object-left-top sm:aspect-[2100/960] sm:object-top"
           />
           <div className="mt-6 grid gap-3 md:grid-cols-2 md:gap-10">
             <h2 id="work-startle" className="section-title">Startle</h2>
@@ -152,10 +152,10 @@ function WorkSection() {
           </div>
           <div className="mx-auto h-72 w-full max-w-[22rem] overflow-hidden px-6 sm:h-96 md:h-[30rem] md:px-0">
             <img
-              src="/project-previews/new-trier-day-detail.webp"
+              src="/project-previews/new-trier-home.webp"
               alt="New Trier Block showing the Winnetka bell times for a sample Anchor Day"
               width={576}
-              height={1247}
+              height={800}
               loading="lazy"
               className="h-auto w-full"
             />

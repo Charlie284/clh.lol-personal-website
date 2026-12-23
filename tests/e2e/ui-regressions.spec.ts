@@ -34,7 +34,7 @@ test("browser Back returns to the reader's place in a list", async ({ page }) =>
     await page.locator("#main-content").getByRole("link", { name: link }).first().click();
     await expect(page).not.toHaveURL(new RegExp(`${path}$`));
     await expect(page.locator('[data-route-ready="true"]')).toBeVisible();
-    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     await page.evaluate(() => window.scrollTo({ top: 400, behavior: "instant" }));
     await page.goBack();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before - 3);
@@ -50,7 +50,7 @@ test("the fixed header never covers a focused control", async ({ page }, testInf
     await page.getByRole("contentinfo").getByRole("link", { name: "Privacy" }).focus();
     for (let index = 0; index < 40; index += 1) {
       await page.keyboard.press("Shift+Tab");
-      const state = await page.evaluate(() => {
+      const readState = () => page.evaluate(() => {
         const focused = document.activeElement as HTMLElement;
         if (!focused.closest("#main-content")) return null;
         const bar = document.querySelector("header")!.firstElementChild!.getBoundingClientRect();
@@ -58,8 +58,10 @@ test("the fixed header never covers a focused control", async ({ page }, testInf
         const covered = box.top < bar.bottom && box.bottom <= bar.bottom + 4;
         return { covered, label: focused.textContent };
       });
+      const state = await readState();
       if (!state) break;
-      expect(state.covered, `${path}: ${state.label}`).toBe(false);
+      // Some browsers are still scrolling the control into view here.
+      await expect.poll(async () => (await readState())?.covered, { message: `${path}: ${state.label}` }).toBe(false);
     }
   }
 });
@@ -81,15 +83,48 @@ test("the custom cursor sits exactly where a click lands", async ({ page }, test
   }
 });
 
+test("the skip link keeps filters and the previous page's place", async ({ page }) => {
+  await openPage(page, "/blog?sort=oldest");
+  const post = page.getByRole("link", { name: /Why I Use Linux/ });
+  await post.scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => window.scrollY);
+  await post.click();
+  await expect(page.getByRole("heading", { level: 1, name: /Why I Use Linux/ })).toBeVisible();
+  await page.getByRole("link", { name: "Skip to main content" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#main-content")).toBeFocused();
+  await page.goBack();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/blog\?sort=oldest$/);
+  await expect.poll(async () => Math.abs(await page.evaluate(() => window.scrollY) - before)).toBeLessThanOrEqual(2);
+  await page.getByRole("link", { name: "Skip to main content" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/blog\?sort=oldest#main-content$/);
+});
+
+test("popovers survive selecting their text and close when focus leaves", async ({ page }) => {
+  await openPage(page, "/");
+  await page.getByRole("button", { name: "Try it over SSH" }).click();
+  const popover = page.getByRole("region", { name: "Portfolio over SSH" });
+  await popover.getByText("ssh ssh.clh.lol").click();
+  await expect(popover).toBeVisible();
+  await popover.getByRole("button", { name: "Copy SSH command" }).focus();
+  await page.getByRole("link", { name: "See Startle" }).focus();
+  await expect(popover).toBeHidden();
+});
+
 test("long articles offer a working outline", async ({ page }) => {
   await openPage(page, "/blog/why-i-hate-raycast");
   await page.getByText("In this article", { exact: true }).click();
   const link = page.locator(".article-outline a").nth(3);
-  const id = (await link.getAttribute("href"))!;
+  const id = new URL((await link.getAttribute("href"))!, page.url()).hash;
   await link.click();
   await expect(page).toHaveURL(new RegExp(`${id}$`));
   await expect.poll(async () => (await page.locator(id).boundingBox())!.y).toBeLessThan(200);
   expect((await page.locator(id).boundingBox())!.y).toBeGreaterThan(70);
+  await expect(page.locator(id)).toBeFocused();
+  await page.goBack();
+  await expect(link).toBeInViewport();
 });
 
 test("blog and project filters survive visiting a result and going back", async ({ page }) => {

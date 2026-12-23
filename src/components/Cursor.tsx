@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-const interactive = 'a, button, [role="button"], .cursor-pointer';
+const interactive = 'a, button, summary, [role="button"], .cursor-pointer';
 
 /* The dot replaces the native cursor, so it sits exactly where a click lands. */
 export default function Cursor() {

@@ -62,7 +62,7 @@ export default function BlogPostPage() {
   return (
     <div className="page-shell">
       <RouteMeta {...getBlogMetadata(meta)} />
-      <article className="mx-auto max-w-[38rem]">
+      <article className="mx-auto max-w-[35rem]">
         <Link to={blogReturnTo} className="mb-4 inline-flex min-h-11 items-center gap-2 text-[0.9375rem] text-white/70 transition-colors hover:text-white">
           <ArrowLeft size={16} aria-hidden="true" /> Back to Blog
         </Link>
@@ -79,7 +79,7 @@ export default function BlogPostPage() {
         <div className="blog-prose">
           <Suspense fallback={<p role="status">Loading article…</p>}>
             <Content components={{
-              a: ({ href, ...props }) => href?.startsWith("/blog/")
+              a: ({ href, ...props }) => href?.startsWith("/blog/") || href?.startsWith("#")
                 ? <Link to={href} state={{ blogReturnTo }} {...props} />
                 : <a href={href} {...props} />,
             }} />
