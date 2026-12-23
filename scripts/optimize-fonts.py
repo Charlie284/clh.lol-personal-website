@@ -11,9 +11,6 @@ FONTS = Path(__file__).resolve().parents[1] / "src/assets/fonts"
 # keep the complete source font as a unicode-range fallback.
 BASIC = set(range(0x20, 0x7F)) | set(range(0x2000, 0x2070)) | {0xA0, 0xA9, 0xB7}
 
-# "Hi, I’m" plus the greetings in src/lib/holidays.ts.
-KICKERS = "Hi, I’m Happy New Year Valentine’s Pi Day It’s my birthday! Halloween holidays Easter 4th of July Programmer’s Thanksgiving"
-
 
 def write_font(source, output, axes, characters=None):
     font = TTFont(FONTS / source, recalcTimestamp=False)
@@ -33,11 +30,13 @@ def write_font(source, output, axes, characters=None):
     print(f"{output}: {(FONTS / output).stat().st_size:,} bytes")
 
 
-write_font("fraunces-latin.woff2", "fraunces-text.woff2", {"SOFT": 0, "wght": (500, 900)}, BASIC)
+write_font("fraunces-latin.woff2", "fraunces-text.woff2", {"SOFT": 100, "wght": (500, 900)}, BASIC)
 write_font("fraunces-latin.woff2", "fraunces-name.woff2", {"opsz": 144, "SOFT": 100, "wght": 600}, set(map(ord, "Charlieı")))
-write_font("fraunces-latin.woff2", "fraunces-kicker.woff2", {"opsz": 40, "SOFT": 50, "wght": 500}, set(map(ord, KICKERS)))
+# Italics are only used for the homepage greeting and short heading accents.
+# Letters, digits and sentence punctuation keep this preloaded file small.
+GREETING = set(map(ord, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 ,.!?-'’"))
+write_font("fraunces-italic-latin.woff2", "fraunces-italic.woff2", {"opsz": 144, "SOFT": 100, "WONK": 0, "wght": 500}, GREETING)
 write_font("outfit-latin.woff2", "outfit-text.woff2", {"wght": (300, 700)}, BASIC)
-write_font("syne-latin.woff2", "syne-headings.woff2", {"wght": (700, 800)}, BASIC)
 
 
 def write_fallback_coverage(source, stylesheet):
@@ -65,4 +64,3 @@ def write_fallback_coverage(source, stylesheet):
 
 write_fallback_coverage("outfit-latin.woff2", "index.css")
 write_fallback_coverage("fraunces-latin.woff2", "secondary-fonts.css")
-write_fallback_coverage("syne-latin.woff2", "secondary-fonts.css")

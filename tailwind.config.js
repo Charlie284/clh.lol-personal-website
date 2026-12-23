@@ -1,6 +1,7 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     extend: {
       colors: {
@@ -21,18 +22,7 @@ export default {
           "Roboto",
           "sans-serif",
         ],
-        serif: ["Syne", "sans-serif"],
         hero: ["Fraunces", "Georgia", "serif"],
-      },
-      keyframes: {
-        "move-background": {
-          "0%": { transform: "translate3d(0, 0, 0)" },
-          "100%": { transform: "translate3d(1000px, 0, 0)" },
-        },
-      },
-      animation: {
-        "move-background": "move-background 45s linear infinite",
-        "move-background-slow": "move-background 120s linear infinite",
       },
     },
   },

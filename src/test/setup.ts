@@ -1,9 +1,10 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { act, cleanup } from "@testing-library/react";
 import { afterEach } from "vitest";
 
 afterEach(() => {
-  cleanup();
+  // Preact defers effect cleanup past unmount, where it can outlive jsdom.
+  act(() => cleanup());
 });
 
 if (!window.requestAnimationFrame) {

@@ -41,7 +41,7 @@ try {
         await cdp.send("Network.emulateNetworkConditions", conditions);
         await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
         await page.addInitScript(() => {
-          const fontsLoaded = () => ["Outfit", "Charlie Name", "Charlie Kicker"].every(name =>
+          const fontsLoaded = () => ["Outfit", "Charlie Name", "Fraunces"].every(name =>
             [...document.fonts].some(font => font.family.replaceAll('"', "") === name && font.status === "loaded"),
           );
           const check = () => {
@@ -80,11 +80,8 @@ try {
             .map(resource => resource.name.split("/").pop()),
         }));
         // Verify a homepage handler, including on touch layouts.
-        await page.getByRole("button", { name: "Next project", exact: true }).click();
-        await page.waitForFunction(() => {
-          const selected = document.querySelector('.coverflow-card[data-active="true"]');
-          return selected && selected.getAttribute("href") !== "/projects/startle";
-        });
+        await page.getByRole("button", { name: "Try it over SSH" }).click();
+        await page.getByRole("heading", { name: "Portfolio over SSH" }).waitFor();
         results.push({ device: mobile ? "mobile" : "desktop", ...timing, firstClickWorks: true, errors });
       } finally {
         await context.close();

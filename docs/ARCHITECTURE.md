@@ -25,14 +25,14 @@ flowchart TD
 - **App.tsx** – Sets up `react-router-dom` routes and provides the global layout via `<Layout/>`. Browser builds load page components lazily; the build-time renderer supplies the same pages eagerly so their HTML is immediately available.
 - **entry-server.tsx** – Build-only rendering entry point. It renders a requested route to a string and is not deployed as a server.
 - **main.tsx** – Hydrates prerendered markup in production and falls back to a normal client render during development.
-- **Layout.tsx** – Handles the background, mouse spotlight, responsive behavior, and global navigation and interaction wrappers.
+- **Layout.tsx** – Handles the background, scroll restoration on Back and Forward, and global navigation and interaction wrappers.
 - **Pages** – `Home`, `Projects`, `BlogPage`, `BlogPostPage`, etc. Each page is a functional component that composes reusable UI components. Incoming routes use a short CSS fade; animation features for the page use Framer Motion. A pending lazy route cannot block navigation to another destination.
 - **Components** – Re‑usable UI pieces:
-  - `Nav` – Top‑right navigation with motion hover effects.
-  - `Cursor` – Custom spring‑based cursor that disappears on touch devices.
+  - `Nav` – Centered top navigation with the Ask AI popover.
+  - `Cursor` – Custom cursor that sits exactly on the pointer and disappears on touch devices.
   - `SharedCard` – Project rows with descriptions, optional previews, and links that preserve the project-list filters when returning from a detail page.
 - **Hooks & Utilities** – Mostly native React hooks (`useState`, `useEffect`, `useTransform`, `useMotionValue`). Small custom hooks handle prerendered navigation.
-- **Tailwind Config (`tailwind.config.js`)** – Centralizes colours, fonts, and custom keyframe animations (e.g., background movement).
+- **Tailwind Config (`tailwind.config.js`)** – Centralizes fonts and content paths, and limits hover styles to devices that can hover.
 - **Page Metadata** – `src/lib/routeMetadata.ts` defines static page metadata and builds the same title, social tags, and article structured data for the browser and static HTML. The server entry supplies blog metadata from the existing MDX index, so the build does not parse frontmatter separately.
 - **Content** – MDX files under `src/content/blog/` provide the blog posts, compiled by `@mdx-js/rollup` in `vite.config.ts`. A metadata-only pipeline strips article bodies for blog listings; the full pipeline adds GitHub-flavored Markdown and syntax highlighting.
 

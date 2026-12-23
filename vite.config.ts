@@ -13,6 +13,37 @@ type RehypeNode = {
   }
 }
 
+type HastNode = {
+  type: string
+  tagName?: string
+  value?: string
+  properties?: Record<string, unknown>
+  children?: HastNode[]
+}
+
+const textOf = (node: HastNode): string => node.value ?? (node.children ?? []).map(textOf).join('')
+const element = (tagName: string, children: HastNode[], properties: Record<string, unknown> = {}): HastNode =>
+  ({ type: 'element', tagName, properties, children })
+const text = (value: string): HastNode => ({ type: 'text', value })
+
+// Section headings become link targets, and long articles open with an outline.
+function rehypeArticleOutline() {
+  return (tree: { children: HastNode[] }) => {
+    const sections = tree.children.filter((node) => node.tagName === 'h2').map((heading) => {
+      const title = textOf(heading)
+      const id = title.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+      heading.properties = { ...heading.properties, id, tabIndex: -1 }
+      return { id, title }
+    })
+    if (sections.length < 5) return
+    tree.children.unshift(element('details', [
+      element('summary', [text('In this article')]),
+      element('ol', sections.map(({ id, title }) =>
+        element('li', [element('a', [text(title)], { href: `#${id}` })]))),
+    ], { className: ['article-outline'] }))
+  }
+}
+
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
   resolve: {
@@ -47,6 +78,7 @@ export default defineConfig(({ mode }) => ({
       remarkPlugins: [remarkFrontmatter, remarkMdxFrontmatter, remarkGfm],
       // Use rehype plugins for syntax highlighting
       rehypePlugins: [
+        rehypeArticleOutline,
         [
           rehypePrettyCode,
           {

@@ -19,6 +19,19 @@ const dots: Partial<Record<Holiday["id"], { size: string; art: ReactNode }>> = {
     size: "0.25em",
     art: <path d="M50 90C20 66 6 50 6 31 6 17 16 8 28 8c10 0 18 6 22 15C54 14 62 8 72 8c12 0 22 9 22 23 0 19-14 35-44 59z" fill="#d8344a" />,
   },
+  "leap-day": {
+    size: "0.3em",
+    art: (
+      <g transform="translate(0 36)">
+        <ellipse cx="18" cy="82" rx="14" ry="8" fill="#4a9a4c" /><ellipse cx="82" cy="82" rx="14" ry="8" fill="#4a9a4c" />
+        <circle cx="27" cy="24" r="17" fill="#6cc566" /><circle cx="73" cy="24" r="17" fill="#6cc566" />
+        <ellipse cx="50" cy="56" rx="42" ry="34" fill="#6cc566" />
+        <circle cx="27" cy="23" r="10" fill="#fff" /><circle cx="73" cy="23" r="10" fill="#fff" />
+        <circle cx="29" cy="24" r="5" fill="#14240f" /><circle cx="71" cy="24" r="5" fill="#14240f" />
+        <path d="M26 58Q50 78 74 58" fill="none" stroke="#1f4a22" strokeWidth="5" strokeLinecap="round" />
+      </g>
+    ),
+  },
   "pi-day": {
     size: "0.24em",
     art: <path d="M8 34C14 20 22 16 34 16H94V31H75V68c0 8 3 11 8 11 4 0 7-2 10-5l3 7c-5 7-12 11-20 11-12 0-17-8-17-21V31H42C41 55 37 75 28 91H11C23 73 27 53 28 31c-7 0-11 1-14 6z" fill="#6ea8ff" />,
@@ -63,6 +76,22 @@ const dots: Partial<Record<Holiday["id"], { size: string; art: ReactNode }>> = {
     size: "0.27em",
     art: <path d="M10 18L44 48 10 78M54 84H96" fill="none" stroke="#5fd08a" strokeWidth="15" strokeLinecap="round" strokeLinejoin="round" />,
   },
+  "pirate-day": {
+    size: "0.3em",
+    art: (
+      <g transform="translate(8 10) scale(0.9)">
+        <circle cx="50" cy="58" r="32" fill="#f5f5f7" />
+        <path d="M20 46L82 70" stroke="#15161a" strokeWidth="4" />
+        <ellipse cx="62" cy="62" rx="10" ry="9" fill="#15161a" />
+        <circle cx="38" cy="60" r="4.5" fill="#15161a" />
+        <path d="M38 76Q50 84 61 77" fill="none" stroke="#15161a" strokeWidth="4" strokeLinecap="round" />
+        <path d="M-4 40C12 34 20 2 50 0C80 2 88 34 104 40C80 52 20 52 -4 40z" fill="#8c3b2a" />
+        <path d="M-4 40C20 52 80 52 104 40" fill="none" stroke="#e8b84a" strokeWidth="5" strokeLinecap="round" />
+        <circle cx="50" cy="21" r="8" fill="#f5f5f7" /><path d="M45.5 25h9v7h-9z" fill="#f5f5f7" />
+        <circle cx="47" cy="21" r="2" fill="#15161a" /><circle cx="53" cy="21" r="2" fill="#15161a" />
+      </g>
+    ),
+  },
   thanksgiving: {
     size: "0.28em",
     art: (
@@ -96,6 +125,10 @@ const dots: Partial<Record<Holiday["id"], { size: string; art: ReactNode }>> = {
 /** One letter of the hero name, decorated when the holiday uses it. */
 export function HolidayLetter({ letter, holiday }: { letter: string; holiday?: Holiday }) {
   if (letter === "C" && holiday?.id === "christmas") return <>{letter}<SantaHat /></>;
+  if (letter === "i" && holiday?.id === "april-fools") {
+    return <span data-upside-down="" className="inline-block rotate-180" style={{ transformOrigin: "50% 53.5%" }}>{letter}</span>;
+  }
+  if (letter === "i" && holiday?.id === "may-4") return <Lightsaber />;
   const dot = letter === "i" && holiday && dots[holiday.id];
   if (!dot) return letter;
   return (
@@ -109,6 +142,27 @@ export function HolidayLetter({ letter, holiday }: { letter: string; holiday?: H
         className="pointer-events-none absolute left-[48%] top-[0.105em] max-w-none -translate-x-1/2 -translate-y-1/2 overflow-visible"
       >
         {dot.art}
+      </svg>
+    </>
+  );
+}
+
+/** Stands in for the whole letter; the hidden glyph keeps its width. */
+function Lightsaber() {
+  return (
+    <>
+      <span className="invisible">ı</span>
+      <svg viewBox="0 0 40 100" aria-hidden="true" data-holiday-dot="" className="pointer-events-none absolute left-1/2 top-[0.02em] h-[0.76em] w-[0.304em] max-w-none -translate-x-1/2 overflow-visible">
+        <g stroke="#3fa9ff" strokeLinecap="round">
+          <path d="M20 6V66" strokeWidth="24" opacity="0.12" />
+          <path d="M20 6V66" strokeWidth="17" opacity="0.25" />
+          <path d="M20 6V66" strokeWidth="11" />
+        </g>
+        <path d="M20 6V66" stroke="#fff" strokeWidth="6" strokeLinecap="round" />
+        <rect x="12" y="64" width="16" height="36" rx="2.5" fill="#b4b9c2" />
+        <path d="M10 64H30V69H10z" fill="#e3e6eb" />
+        <path d="M12 80H28M12 86H28M12 92H28" stroke="#3a3e46" strokeWidth="3" />
+        <circle cx="20" cy="74.5" r="2.5" fill="#d0303f" />
       </svg>
     </>
   );

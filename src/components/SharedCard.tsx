@@ -1,36 +1,22 @@
 import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
+import type { Project } from "../data/projects";
 
-type SharedCardItem = {
-  title: string;
-  href?: string;
-  img?: string;
-  desc: string;
-  badge: string;
-  category: string;
-  status: string;
-  buttonText?: string;
-  target?: string;
-};
-
-export default function SharedCard({ item, projectsReturnTo }: { item: SharedCardItem; projectsReturnTo?: string }) {
+export default function SharedCard({ item, projectsReturnTo }: { item: Project; projectsReturnTo?: string }) {
+  const external = !item.href.startsWith("/");
   const content = (
     <>
       <div className="min-w-0">
-        <p className="mb-3 text-xs text-white/60">{item.category} / {item.status}</p>
-        <h2 className="editorial-title transition-colors group-hover:text-white/80">
+        <h2 className="item-title underline decoration-transparent underline-offset-[6px] transition-colors group-hover:decoration-white/50">
           {item.title}
+          {external && <ArrowUpRight size={18} aria-hidden="true" className="ml-1.5 inline text-white/65" />}
         </h2>
-        <p className="mt-3 text-xs font-medium uppercase tracking-[0.12em] text-white/60">
-          {item.badge}
-        </p>
+        <p className="meta mt-1.5">{item.technologies.join(", ")}</p>
+        <p className="meta">{item.category}, {item.status.toLowerCase()}</p>
       </div>
-      <div className="flex min-w-0 flex-col items-start">
-        <p className="max-w-[60ch] text-base leading-relaxed text-white/70">{item.desc}</p>
-        <span className={`mt-4 inline-flex min-h-11 items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] ${item.href ? "text-white underline decoration-white/25 underline-offset-4 group-hover:decoration-white" : "text-white/60"}`}>
-          {item.buttonText || "Details"}
-          {item.href && <ArrowUpRight size={16} aria-hidden="true" />}
-        </span>
+      <div className="min-w-0">
+        <p className="copy">{item.desc}</p>
+        <p className="mt-3 text-[0.9375rem] font-medium">{external ? "View on GitHub" : "Read case study"}</p>
       </div>
       {item.img && (
         <img
@@ -39,23 +25,16 @@ export default function SharedCard({ item, projectsReturnTo }: { item: SharedCar
           width={320}
           height={200}
           loading="lazy"
-          className="aspect-[16/10] w-full rounded-xl border border-white/10 bg-[#101114] object-cover object-top"
+          className="aspect-[16/10] w-full rounded-lg border border-white/15 bg-[#101114] object-cover object-top"
         />
       )}
     </>
   );
-  const className = `group grid gap-5 py-7 sm:py-8 md:gap-8 ${item.img ? "md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.4fr)_10rem]" : "md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.4fr)] md:pr-[12rem]"}`;
+  const className = "group grid gap-4 py-7 sm:py-8 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.4fr)_13rem] md:gap-8";
 
-  const href = item.href;
-  if (!href) {
-    return <article className={className}>{content}</article>;
-  }
-
-  return href.startsWith("/") ? (
-    <Link to={href} state={projectsReturnTo ? { projectsReturnTo } : undefined} className={className}>{content}</Link>
+  return external ? (
+    <a href={item.href} target="_blank" rel="noopener noreferrer" className={className}>{content}</a>
   ) : (
-    <a href={href} target={item.target} rel={item.target ? "noopener noreferrer" : undefined} className={className}>
-      {content}
-    </a>
+    <Link to={item.href} state={projectsReturnTo ? { projectsReturnTo } : undefined} className={className}>{content}</Link>
   );
 }

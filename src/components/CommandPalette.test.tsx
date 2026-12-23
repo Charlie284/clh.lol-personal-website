@@ -149,4 +149,18 @@ describe("command palette", () => {
     fireEvent.keyDown(email, { key: "Tab" });
     expect(search).toHaveFocus();
   });
+
+  it("finds projects and posts as well as pages", async () => {
+    render(<MemoryRouter><CommandPalette /><CurrentPath /></MemoryRouter>);
+    fireEvent.keyDown(window, { key: "/" });
+    const search = await screen.findByRole("combobox", { name: "Search commands" });
+
+    fireEvent.change(search, { target: { value: "startle" } });
+    expect(await screen.findByRole("option", { name: /Startle/ })).toBeVisible();
+
+    fireEvent.change(search, { target: { value: "raycast" } });
+    expect(await screen.findByRole("option", { name: /Why I Hate Raycast/ })).toBeVisible();
+    fireEvent.keyDown(search, { key: "Enter" });
+    await waitFor(() => expect(screen.getByRole("status", { name: "Current path" })).toHaveTextContent("/blog/why-i-hate-raycast"));
+  });
 });

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ElementType } from "react";
 import {
-  ArrowUpRight,
   BookOpen,
+  FileText,
   Briefcase,
   Home,
   Mail,
@@ -10,6 +10,8 @@ import {
   X,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { getAllBlogPosts } from "../lib/blog";
+import { projectsList } from "../data/projects";
 import { GithubIcon } from "./icons/GithubIcon";
 
 type Command = {
@@ -113,13 +115,35 @@ export default function CommandPalette() {
     [navigate],
   );
 
+  const contentCommands = useMemo<Command[]>(() => [
+    ...projectsList.map((project) => ({
+      id: `project-${project.href.split("/").pop()}`,
+      label: project.title,
+      detail: `Project, ${project.technologies.join(", ")}`,
+      keywords: "",
+      icon: Briefcase,
+      action: () => {
+        if (project.href.startsWith("/")) navigate(project.href);
+        else window.open(project.href, "_blank", "noopener,noreferrer");
+      },
+    })),
+    ...getAllBlogPosts().map(({ meta }) => ({
+      id: `post-${meta.slug}`,
+      label: meta.title,
+      detail: "Post",
+      keywords: meta.tags.join(" "),
+      icon: FileText,
+      action: () => navigate(`/blog/${meta.slug}`),
+    })),
+  ], [navigate]);
+
   const visibleCommands = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return commands;
-    return commands.filter((command) =>
+    return [...commands, ...contentCommands].filter((command) =>
       `${command.label} ${command.detail} ${command.keywords}`.toLowerCase().includes(q),
     );
-  }, [commands, query]);
+  }, [commands, contentCommands, query]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -244,7 +268,7 @@ export default function CommandPalette() {
         ref={triggerRef}
         type="button"
         onClick={open}
-        className="fixed top-9 right-6 z-[110] hidden items-center gap-2 rounded-full border border-white/10 bg-[#050505]/95 px-4 py-3 backdrop-blur-md text-sm font-medium text-white/70 transition-colors hover:border-white/20 hover:text-white md:flex"
+        className="press fixed right-5 top-5 z-[110] hidden min-h-11 items-center gap-2 rounded-full border border-white/15 bg-[#0b0b0c] px-4 text-[0.9375rem] font-medium text-white/70 hover:border-white/40 hover:text-white md:flex"
         aria-label="Open command palette"
       >
         <Search size={14} strokeWidth={1.8} />
@@ -255,7 +279,7 @@ export default function CommandPalette() {
 
   return (
     <div
-      className="fixed inset-0 z-[150] flex items-center justify-center overflow-y-auto bg-black/70 px-4 py-4 backdrop-blur-md sm:py-8"
+      className="fixed inset-0 z-[150] flex items-center justify-center overflow-y-auto bg-black/75 px-4 py-4 sm:py-8"
       role="dialog"
       aria-modal="true"
       aria-label="Command palette"
@@ -264,18 +288,18 @@ export default function CommandPalette() {
         if (event.target === event.currentTarget) close();
       }}
     >
-      <div ref={dialogRef} className="flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-[1.5rem] border border-white/10 bg-[#050505] sm:max-h-[calc(100dvh-4rem)]">
-        <div className="flex items-center gap-4 border-b border-white/10 px-5 py-4">
+      <div ref={dialogRef} className="flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-white/20 bg-[#0b0b0c] sm:max-h-[calc(100dvh-4rem)]">
+        <div className="flex items-center gap-4 border-b border-white/15 px-5 py-3 focus-within:border-white/60">
           <Search size={18} className="text-white/55" strokeWidth={1.8} />
           <input
             ref={inputRef}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={handleInputKeyDown}
-            placeholder="Search commands"
+            placeholder="Search pages, projects, and posts"
             aria-label="Search commands"
             aria-autocomplete="list"
-            className="min-w-0 flex-1 bg-transparent text-base text-white placeholder:text-white/55"
+            className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-white placeholder:text-white/60 focus-visible:outline-none"
             role="combobox"
             aria-expanded={isOpen}
             aria-controls="command-list"
@@ -307,29 +331,24 @@ export default function CommandPalette() {
                   onKeyDown={(event) => handleOptionKeyDown(event, index)}
                   aria-selected={isActive}
                   role="option"
-                  className={`group flex w-full items-center gap-4 rounded-2xl border px-4 py-4 text-left transition-colors ${
-                    isActive ? "border-white/50 bg-white/[0.12]" : "border-transparent hover:bg-white/[0.04]"
+                  className={`group flex w-full items-center gap-4 rounded-lg border px-4 py-2.5 text-left ${
+                    isActive ? "border-white/40 bg-white/[0.1]" : "border-transparent hover:bg-white/[0.04]"
                   }`}
                 >
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.02] text-white/55 group-hover:text-white">
+                  <span className="flex w-6 shrink-0 items-center justify-center text-white/65">
                     <Icon className="h-[18px] w-[18px]" strokeWidth={1.8} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-bold uppercase tracking-[0.18em] text-white">
+                    <span className="block text-base font-medium text-white">
                       {command.label}
                     </span>
-                    <span className="mt-1 block text-sm text-white/55">{command.detail}</span>
+                    <span className="block text-sm text-white/65">{command.detail}</span>
                   </span>
-                  <ArrowUpRight
-                    size={16}
-                    className="text-white/55 transition-colors group-hover:text-white"
-                    strokeWidth={1.8}
-                  />
                 </button>
               );
             })
           ) : (
-            <div className="px-4 py-12 text-center text-sm text-white/55">
+            <div role="status" className="px-4 py-12 text-center text-white/65">
               Nothing here matches that search.
             </div>
           )}

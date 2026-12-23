@@ -22,11 +22,11 @@
     src: url("../fonts/fraunces-name.woff2") format("woff2");
 }
 @font-face {
-    font-family: "Charlie Kicker";
-    font-style: normal;
-    font-weight: 500;
+    font-family: "Fraunces";
+    font-style: italic;
+    font-weight: 500 900;
     font-display: swap;
-    src: url("../fonts/fraunces-kicker.woff2") format("woff2");
+    src: url("../fonts/fraunces-italic.woff2") format("woff2");
 }
 
 @tailwind base;
@@ -34,32 +34,62 @@
 @tailwind utilities;
 
 @layer components {
-    .page-shell {
-        @apply relative z-10 mx-auto min-h-screen w-full max-w-7xl px-5 pb-20 pt-32 text-white sm:px-8 sm:pb-24 sm:pt-36 lg:px-16 lg:pt-40;
-    }
-    .page-intro { @apply mb-8 sm:mb-10; }
+    /* One content column shared by the homepage, inner pages, and footer. */
+    .shell { @apply mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-16; }
+    .page-shell { @apply shell relative z-10 min-h-screen pb-20 pt-28 text-white sm:pb-24 sm:pt-32; }
+    .page-intro { @apply mb-10 sm:mb-12; }
+
+    .page-title,
+    .section-title,
+    .item-title { @apply font-hero font-semibold text-white; }
     .page-title {
-        @apply font-hero font-semibold text-white;
         font-size: clamp(2.5rem, 6vw, 4.75rem);
         line-height: 1.08;
+        letter-spacing: -0.015em;
         overflow-wrap: anywhere;
     }
     .article-title {
         font-size: clamp(2.25rem, 5vw, 3.5rem);
-        line-height: 1.14;
+        line-height: 1.12;
     }
-    .page-lead { @apply max-w-[60ch] text-base leading-relaxed text-white/70 sm:text-lg; }
     .section-title {
-        @apply font-serif font-semibold text-white;
-        font-size: clamp(1.5rem, 3vw, 2rem);
-        line-height: 1.2;
+        font-size: clamp(1.75rem, 3.4vw, 2.75rem);
+        line-height: 1.15;
+        letter-spacing: -0.01em;
     }
-    .editorial-title {
-        @apply font-hero font-semibold text-white;
-        font-size: clamp(1.5rem, 2.5vw, 1.875rem);
+    .item-title {
+        font-size: clamp(1.375rem, 2vw, 1.625rem);
         line-height: 1.25;
     }
+    .page-lead { @apply max-w-[56ch] text-lg leading-relaxed text-white/70 sm:text-xl; }
+    .copy { @apply max-w-[34rem] text-[1.0625rem] leading-relaxed text-white/70; }
+    .meta { @apply text-sm leading-relaxed text-white/65; }
+
+    .text-link { @apply text-white underline decoration-white/35 underline-offset-4 transition-colors hover:decoration-white; }
+    .button {
+        @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-white bg-white px-6 text-base font-semibold text-black hover:bg-white/90;
+    }
+    .button-quiet { @apply border-white/25 bg-transparent text-white hover:border-white/60 hover:bg-transparent; }
+    .select {
+        @apply min-h-11 rounded-lg border border-white/20 bg-[#070707] pl-3 pr-9 text-base text-white transition-colors hover:border-white/40;
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-opacity='.65' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        background-position: right 0.625rem center;
+        background-repeat: no-repeat;
+        background-size: 1rem;
+    }
 }
+
+/* Every pressable control answers immediately, including on touch. */
+.press { transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms, background-color 150ms, border-color 150ms; }
+.press:active { transform: scale(0.97); }
+
+::selection { background: #f5f5f7; color: #050505; }
+
+/* Popovers enter briefly and leave at once. */
+[popover]::backdrop { background: rgb(0 0 0 / 55%); }
+[popover]:popover-open { animation: popover-enter 160ms cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes popover-enter { from { opacity: 0; transform: scale(0.97); } }
 
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
@@ -85,11 +115,15 @@ html {
     scrollbar-color: #222222 #000000;
     scrollbar-width: thin;
     scroll-behavior: smooth;
+    /* The fixed header must not cover fragments or focused controls. */
+    scroll-padding-top: 6.5rem;
+    scroll-padding-bottom: 2rem;
 }
 
 html.custom-cursor-active,
 html.custom-cursor-active a,
-html.custom-cursor-active button {
+html.custom-cursor-active button,
+html.custom-cursor-active summary {
     cursor: none;
 }
 
@@ -124,17 +158,10 @@ html:has([popover]:popover-open:hover) .custom-cursor {
 }
 @container newsletter (min-width: 56rem) {
     .newsletter-layout {
-        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-        align-items: end;
-        gap: 4rem;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: start;
+        gap: 2.5rem;
     }
-}
-
-/* Performance: promote scroll-scrubbed elements to their own compositor
-   layer so transforms/opacity don't trigger repaint. Applied via
-   will-change on the motion elements that scrub every frame. */
-[data-impeccable-scrub] {
-    will-change: transform, opacity;
 }
 
 @media (pointer: coarse) {
@@ -192,21 +219,11 @@ p {
     }
 }
 
-/* Hide scrollbar for nav and other containers */
-.no-scrollbar::-webkit-scrollbar {
-    display: none;
-}
-.no-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
-}
-
-
-
 .blog-prose {
     color: rgba(255, 255, 255, 0.78);
-    font-size: 1rem;
-    line-height: 1.85;
+    max-width: 33em;
+    font-size: 1.0625rem;
+    line-height: 1.75;
 }
 
 .blog-prose > * + * {
@@ -230,11 +247,11 @@ p {
 }
 
 .blog-prose h2 {
-    font-size: clamp(1.7rem, 4vw, 2.4rem);
+    font-size: clamp(1.6rem, 3.4vw, 2rem);
 }
 
 .blog-prose h3 {
-    font-size: clamp(1.35rem, 3vw, 1.8rem);
+    font-size: clamp(1.3rem, 2.6vw, 1.5rem);
 }
 
 .blog-prose p,
@@ -296,8 +313,8 @@ p {
     margin-bottom: 1.5rem;
     overflow-x: auto;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 1.25rem;
-    background: #050505;
+    border-radius: 0.75rem;
+    background: #0b0b0c;
     padding: 1rem 1.1rem;
 }
 
@@ -350,74 +367,21 @@ p {
     margin-bottom: 2rem;
 }
 
+.article-outline { margin-top: -2.5rem; border-bottom: 1px solid rgba(255, 255, 255, 0.15); }
+.article-outline summary { display: flex; align-items: center; justify-content: space-between; min-height: 3rem; color: #ffffff; font-weight: 500; cursor: pointer; list-style: none; }
+.article-outline summary::-webkit-details-marker { display: none; }
+.article-outline summary::after { content: "+"; font-size: 1.375rem; font-weight: 300; }
+.article-outline[open] summary::after { content: "\2013"; }
+.article-outline ol { margin: 0 0 1rem; }
+
 .blog-prose img {
     border-radius: 1rem;
 }
 
 @media (max-width: 640px) {
-    .blog-prose {
-        font-size: 0.98rem;
-        line-height: 1.75;
-    }
-
     .blog-prose pre {
-        border-radius: 1rem;
         padding: 0.9rem;
     }
-}
-
-/* Side previews select a project; the centered preview opens it. */
-.coverflow-stage {
-    position: relative;
-    display: grid;
-    place-items: center;
-    height: clamp(17rem, 39vw, 33rem);
-    perspective: 1200px;
-    overflow: hidden;
-    touch-action: pan-y;
-    isolation: isolate;
-}
-.coverflow-card {
-    grid-area: 1 / 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 60%;
-    height: 88%;
-    overflow: hidden;
-    border: 1px solid rgb(255 255 255 / 14%);
-    border-radius: 12px;
-    box-shadow: 0 18px 40px rgb(0 0 0 / 35%);
-    backface-visibility: hidden;
-    user-select: none;
-}
-.coverflow-card:focus-visible {
-    outline: 2px solid white;
-    outline-offset: -4px;
-}
-.coverflow-details {
-    display: flex;
-    justify-content: space-between;
-    gap: 2rem;
-    max-width: 52rem;
-    min-height: 12rem;
-    margin: 2rem auto 0;
-}
-.coverflow-arrow {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border: 1px solid rgb(255 255 255 / 25%);
-    border-radius: 50%;
-    transition: background-color 150ms;
-}
-.coverflow-arrow:hover { background-color: rgb(255 255 255 / 12%); }
-.coverflow-arrow:focus-visible { outline: 2px solid white; outline-offset: 4px; }
-@media (max-width: 639px) {
-    .coverflow-stage { height: clamp(15rem, 66vw, 20rem); margin-inline: -1rem; }
-    .coverflow-card { width: 82%; height: 88%; }
-    .coverflow-details { flex-direction: column; gap: 1.5rem; min-height: 15rem; margin-top: 1.5rem; }
 }
 
 /* Initial HTML is already visible; only client-side destinations fade in. */

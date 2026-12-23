@@ -9,7 +9,7 @@ it("keeps unsupported UI symbols out of downloadable font ranges while retaining
       const [start, end = start] = range.trim().replace(/^U\+/i, "").split("-");
       return code >= parseInt(start, 16) && code <= parseInt(end, 16);
     });
-  for (const family of ["Outfit", "Fraunces", "Syne"]) {
+  for (const family of ["Outfit", "Fraunces"]) {
     const familyFaces = faces.filter(face => face.includes(`font-family: "${family}"`));
     // These sources have no arrow glyph. The browser should use its system
     // fallback without downloading the complete Latin face to discover that.

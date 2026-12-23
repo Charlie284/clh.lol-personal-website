@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router-dom";
 import RouteMeta from "../components/RouteMeta";
 
@@ -6,19 +7,19 @@ export default function Privacy() {
     <div className="page-shell">
       <RouteMeta path="/privacy" />
 
-      <article className="mx-auto max-w-3xl">
+      <article className="mx-auto max-w-[38rem]">
         <Link
           to="/"
-          className="mb-5 inline-flex min-h-11 items-center text-xs font-bold uppercase tracking-[0.14em] text-white/60 transition-colors hover:text-white"
+          className="mb-4 inline-flex min-h-11 items-center gap-2 text-[0.9375rem] text-white/70 transition-colors hover:text-white"
         >
-          ← Back home
+          <ArrowLeft size={16} aria-hidden="true" /> Back home
         </Link>
 
-        <header className="mb-8 border-b border-white/10 pb-8">
+        <header className="mb-8 border-b border-white/15 pb-8">
           <h1 className="page-title">
             Privacy
           </h1>
-          <p className="mt-6 max-w-2xl text-lg font-light italic leading-relaxed text-white/70 sm:text-xl">
+          <p className="page-lead mt-5">
             What this site collects, what it does not, and why.
           </p>
         </header>

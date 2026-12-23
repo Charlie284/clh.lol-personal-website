@@ -1,4 +1,3 @@
-import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 
 type NewsletterSignupProps = {
@@ -19,17 +18,17 @@ export default function NewsletterSignup({
   return (
     <section
       aria-labelledby={headingId}
-      className={`newsletter-signup overflow-hidden rounded-[1.5rem] border border-white/[0.08] bg-[#050505] ${className}`}
+      className={`newsletter-signup ${className}`}
     >
-      <div className="newsletter-layout grid gap-10 px-6 py-8 sm:px-8 sm:py-10 lg:px-12 lg:py-12">
+      <div className="newsletter-layout grid gap-8">
         <div>
           <h2
             id={headingId}
-            className="max-w-2xl font-hero text-[clamp(2rem,4vw,3rem)] leading-[1.1] text-white"
+            className="section-title"
           >
             Still learning.
           </h2>
-          <p className="mt-6 max-w-2xl text-base font-light italic leading-relaxed text-white/70 sm:text-lg">
+          <p className="copy mt-4">
             Every so often, I write about something I built, broke, or finally
             figured out.
           </p>
@@ -39,7 +38,7 @@ export default function NewsletterSignup({
           <form action={newsletterFormAction} method="post">
             <label
               htmlFor={emailId}
-              className="mb-3 block text-[10px] font-bold uppercase tracking-[0.28em] text-white/70"
+              className="mb-2 block text-[0.9375rem] font-medium"
             >
               Email address
             </label>
@@ -52,29 +51,23 @@ export default function NewsletterSignup({
                 inputMode="email"
                 placeholder="you@example.com"
                 required
-                className="min-h-14 min-w-0 flex-[1_1_14rem] rounded-full border border-white/15 bg-black/50 px-6 text-base text-white placeholder:text-white/55 transition-colors hover:border-white/25 focus:border-white/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050505]"
+                className="min-h-12 min-w-0 flex-[1_1_14rem] rounded-lg border border-white/25 bg-[#070707] px-4 text-base text-white placeholder:text-white/60 transition-colors hover:border-white/50"
               />
               <button
                 type="submit"
-                className="group inline-flex min-h-14 max-w-full flex-[1_1_auto] items-center justify-center gap-3 rounded-full bg-white px-7 text-[10px] font-bold uppercase tracking-[0.2em] text-black transition-transform hover:scale-[1.02] active:scale-[0.98]"
+                className="button press"
               >
                 Send me new posts
-                <ArrowUpRight
-                  aria-hidden="true"
-                  size={15}
-                  strokeWidth={1.8}
-                  className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                />
               </button>
             </div>
           </form>
 
-          <p className="mt-4 text-sm leading-relaxed text-white/60">
+          <p className="meta mt-4">
             Kit will send a confirmation email first. I do not have a posting
             schedule, and you can unsubscribe anytime. Read the{" "}
             <Link
               to="/privacy"
-              className="text-white underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-white"
+              className="text-link"
             >
               privacy note
             </Link>
