@@ -2,10 +2,12 @@ import React, { useRef } from "react";
 import { useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Copy, Mail, Terminal, X } from "lucide-react";
 import { Link } from "react-router-dom";
+import { HolidayLetter, Snow } from "../components/Holidays";
 import { GithubIcon } from "../components/icons/GithubIcon";
 import NewsletterSignup from "../components/NewsletterSignup";
 import RouteMeta from "../components/RouteMeta";
 import { projectsList } from "../data/projects";
+import { getHoliday, type Holiday } from "../lib/holidays";
 const subscribeToHydration = () => () => {};
 
 function useHydratedReducedMotion() {
@@ -14,6 +16,10 @@ function useHydratedReducedMotion() {
   // render before applying reduced motion, including conditional decoration.
   return React.useSyncExternalStore(subscribeToHydration, () => prefersReducedMotion, () => null);
 }
+
+// Static HTML is built on some other day, so the date only applies after hydration.
+const getCurrentHoliday = () => getHoliday();
+const useHoliday = () => React.useSyncExternalStore(subscribeToHydration, getCurrentHoliday, () => undefined);
 
 const MagneticButton = ({
   children,
@@ -88,7 +94,7 @@ const MagneticButton = ({
 
 const heroNameLetters = Array.from("Charlie");
 
-function HeroName({ prefersReducedMotion }: { prefersReducedMotion: boolean | null }) {
+function HeroName({ prefersReducedMotion, holiday }: { prefersReducedMotion: boolean | null; holiday?: Holiday }) {
   const ref = useRef<HTMLDivElement>(null);
   const [isTouch, setIsTouch] = React.useState(false);
 
@@ -124,9 +130,11 @@ function HeroName({ prefersReducedMotion }: { prefersReducedMotion: boolean | nu
     >
       <div
         style={{ fontFamily: '"Charlie Kicker", Fraunces, Georgia, serif' }}
-        className="font-hero text-[clamp(2rem,min(8vw,8svh),4.5rem)] italic text-white/55 leading-none mb-2"
+        className="font-hero text-[clamp(2rem,min(8vw,8svh),4.5rem)] italic text-white/55 leading-none mb-2 whitespace-nowrap"
       >
-        <span>Hi, I&rsquo;m</span>
+        {holiday
+          ? <span className="inline-block -translate-y-[0.3em] text-[min(0.7em,6vw)]">{holiday.greeting}</span>
+          : <span>Hi, I&rsquo;m</span>}
       </div>
       <h1
         aria-label="Charlie"
@@ -139,8 +147,8 @@ function HeroName({ prefersReducedMotion }: { prefersReducedMotion: boolean | nu
               key={letter}
               data-hero-letter=""
               style={{ transform: `translateZ(${Math.sin(index / (heroNameLetters.length - 1) * Math.PI) * -60}px)`, transformStyle: "preserve-3d" }}
-              className="inline-block will-change-transform"
-            >{letter}</span>
+              className="relative inline-block will-change-transform"
+            ><HolidayLetter letter={letter} holiday={holiday} /></span>
           ))}
         </span>
       </h1>
@@ -360,10 +368,12 @@ type ExpertiseGroup = {
    primary actions stay visible from the initial viewport. */
 function HeroSection({
   prefersReducedMotion,
+  holiday,
   children,
   subContent,
 }: {
   prefersReducedMotion: boolean | null;
+  holiday?: Holiday;
   children: React.ReactNode;
   subContent: React.ReactNode;
 }) {
@@ -393,7 +403,8 @@ function HeroSection({
   }, [prefersReducedMotion]);
 
   return (
-    <div ref={ref} className="relative flex min-h-[min(39rem,82svh)] md:min-h-[min(47rem,90svh)] flex-col items-center justify-center overflow-visible px-6 pb-12 pt-28 md:px-24 md:pb-14 md:pt-32">
+    <div ref={ref} className="relative isolate flex min-h-[min(39rem,82svh)] md:min-h-[min(47rem,90svh)] flex-col items-center justify-center overflow-visible px-6 pb-12 pt-28 md:px-24 md:pb-14 md:pt-32">
+      {holiday?.id === "christmas" && <Snow still={Boolean(prefersReducedMotion)} />}
       {/* Headline — visible immediately, recedes on scroll */}
       <div
         ref={headline}
@@ -638,6 +649,7 @@ function FaqSection() {
 
 export default function Home() {
   const prefersReducedMotion = useHydratedReducedMotion();
+  const holiday = useHoliday();
 
   // Keep server markup and the first hydration render identical; shuffle only after mount.
   // The lead card stays fixed so the centered preview never swaps after load.
@@ -684,6 +696,7 @@ export default function Home() {
       {/* Hero — identity, value proposition, and primary work are visible at load. */}
       <HeroSection
         prefersReducedMotion={prefersReducedMotion}
+        holiday={holiday}
         subContent={
           <div className="mt-7 flex w-full flex-col items-center gap-6 text-center md:mt-9">
             <p className="max-w-2xl text-balance text-lg font-light leading-snug tracking-tight text-white/75 sm:text-2xl md:text-[1.65rem]">
@@ -744,7 +757,7 @@ export default function Home() {
         }
       >
         <div className="flex w-full flex-col items-center">
-          <HeroName prefersReducedMotion={prefersReducedMotion} />
+          <HeroName prefersReducedMotion={prefersReducedMotion} holiday={holiday} />
         </div>
       </HeroSection>
 

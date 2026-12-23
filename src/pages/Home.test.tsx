@@ -123,6 +123,48 @@ describe("Featured work", () => {
 
 });
 
+describe("Holidays", () => {
+  const renderOn = (month: number, day: number) => {
+    vi.useFakeTimers({ now: new Date(2027, month - 1, day, 12), toFake: ["Date"] });
+    return render(<MemoryRouter><Home /></MemoryRouter>).container;
+  };
+  afterEach(() => {
+    motionPreference.value = null;
+    vi.useRealTimers();
+  });
+
+  it.each([
+    [1, 1, "Happy New Year, I’m"],
+    [2, 14, "Happy Valentine’s Day, I’m"],
+    [3, 14, "Happy Pi Day, I’m"],
+    [4, 17, "It’s my birthday! I’m"],
+    [3, 28, "Happy Easter, I’m"],
+    [7, 4, "Happy 4th of July, I’m"],
+    [9, 13, "Happy Programmer’s Day, I’m"],
+    [10, 31, "Happy Halloween, I’m"],
+    [11, 25, "Happy Thanksgiving, I’m"],
+  ])("replaces the dot on %i/%i without changing the heading", (month, day, greeting) => {
+    const container = renderOn(month, day);
+    expect(screen.getByText(greeting)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Charlie" })).toBeInTheDocument();
+    expect(container.querySelector("[data-holiday-dot]")).toBeInTheDocument();
+    expect(container.querySelector("[data-snow]")).not.toBeInTheDocument();
+  });
+
+  it("snows only at Christmas", () => {
+    const container = renderOn(12, 24);
+    expect(screen.getByText("Happy holidays, I’m")).toBeInTheDocument();
+    expect(container.querySelector("[data-snow]")).toBeInTheDocument();
+    expect(container.querySelector("[data-holiday-dot]")).not.toBeInTheDocument();
+  });
+
+  it("shows the usual greeting on other days", () => {
+    const container = renderOn(12, 27);
+    expect(screen.getByText("Hi, I’m")).toBeInTheDocument();
+    expect(container.querySelector("[data-snow], [data-holiday-dot]")).not.toBeInTheDocument();
+  });
+});
+
 describe("Homepage contact", () => {
   it("links to Charlie's GitHub profile from the hero", () => {
     render(
