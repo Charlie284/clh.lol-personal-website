@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from "react";
 
 type Dot = { x: number; y: number; gridX: number; gridY: number; index: number; neighbors: number[] };
 
+const RIPPLE_MS = 1900;
+// Double-clicking any of these already means something.
+const occupied = "a, button, input, textarea, select, label, summary, h1, h2, h3, p, dt, dd, li, img, nav, header, footer, [popover], [role=\"dialog\"]";
+const isEmptySpace = (target: EventTarget | null) => target instanceof Element && !target.closest(occupied);
+
 export default function InteractiveDots() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const mouseRef = useRef({ x: -1000, y: -1000 });
@@ -33,6 +38,7 @@ export default function InteractiveDots() {
     const radius = 1;
     const mouseRadius = 160;
     let dots: Dot[] = [];
+    let ripple: { x: number; y: number; start: number } | null = null;
 
     const setupCanvas = () => {
       const dpr = window.devicePixelRatio || 1;
@@ -89,13 +95,17 @@ export default function InteractiveDots() {
       const my = mouseRef.current.y;
       const mouseActive = mx > -500;
 
-      // Compute current positions (displaced by mouse) for all dots.
-      const positions: { x: number; y: number; opacity: number }[] = [];
+      const age = ripple ? performance.now() - ripple.start : RIPPLE_MS;
+      if (age >= RIPPLE_MS) ripple = null;
+
+      // Compute current positions (displaced by mouse and ripple) for all dots.
+      const positions: { x: number; y: number; opacity: number; radius: number }[] = [];
       for (let i = 0; i < dots.length; i++) {
         const dot = dots[i];
         let px = dot.gridX;
         let py = dot.gridY;
         let opacity = 0.3;
+        let size = radius;
 
         if (mouseActive) {
           const dx = mx - dot.gridX;
@@ -110,7 +120,18 @@ export default function InteractiveDots() {
             opacity = 0.3 + force * 0.7;
           }
         }
-        positions.push({ x: px, y: py, opacity });
+        if (ripple) {
+          const dx = dot.gridX - ripple.x;
+          const dy = dot.gridY - ripple.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const fromCrest = dist - age * 0.75;
+          const wave = Math.exp(-(fromCrest * fromCrest) / 5200) * (1 - age / RIPPLE_MS);
+          px += (dx / dist) * wave * 46;
+          py += (dy / dist) * wave * 46;
+          opacity = Math.min(1, opacity + wave * 0.7);
+          size += wave * 2.6;
+        }
+        positions.push({ x: px, y: py, opacity, radius: size });
       }
 
       // Constellation lines — always visible between grid neighbors.
@@ -141,10 +162,11 @@ export default function InteractiveDots() {
         const p = positions[i];
         ctx.fillStyle = `rgba(255, 255, 255, ${p.opacity})`;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
         ctx.fill();
       }
 
+      if (ripple) scheduleRender();
     };
 
     const scheduleRender = () => {
@@ -165,6 +187,17 @@ export default function InteractiveDots() {
       scheduleRender();
     };
 
+    // The second press would otherwise select the nearest word.
+    const handleMouseDown = (e: MouseEvent) => {
+      if (e.detail > 1 && isEmptySpace(e.target)) e.preventDefault();
+    };
+
+    const handleDoubleClick = (e: MouseEvent) => {
+      if (!isEmptySpace(e.target)) return;
+      ripple = { x: e.clientX, y: e.clientY, start: performance.now() };
+      scheduleRender();
+    };
+
     const handleResize = () => {
       setupCanvas();
       scheduleRender();
@@ -172,6 +205,8 @@ export default function InteractiveDots() {
 
     window.addEventListener("mousemove", handleMouseMove, { passive: true });
     window.addEventListener("mouseleave", handleMouseLeave);
+    window.addEventListener("mousedown", handleMouseDown);
+    window.addEventListener("dblclick", handleDoubleClick);
     window.addEventListener("resize", handleResize);
     setupCanvas();
     renderFrame();
@@ -179,6 +214,8 @@ export default function InteractiveDots() {
     return () => {
       window.removeEventListener("mousemove", handleMouseMove);
       window.removeEventListener("mouseleave", handleMouseLeave);
+      window.removeEventListener("mousedown", handleMouseDown);
+      window.removeEventListener("dblclick", handleDoubleClick);
       window.removeEventListener("resize", handleResize);
       if (animationFrameId !== null) {
         cancelAnimationFrame(animationFrameId);

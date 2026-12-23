@@ -1,8 +1,21 @@
+import { useEffect, useRef } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router-dom";
 import RouteMeta from "../components/RouteMeta";
 
 export default function Privacy() {
+  const lastWords = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    const arrived = performance.now();
+    let stop: (() => void) | undefined;
+    let left = false;
+    import("../eggs/certificate").then(({ watchReader }) => {
+      if (!left && lastWords.current) stop = watchReader(lastWords.current, arrived);
+    }, () => {});
+    return () => { left = true; stop?.(); };
+  }, []);
+
   return (
     <div className="page-shell">
       <RouteMeta path="/privacy" />
@@ -81,7 +94,12 @@ export default function Privacy() {
           </p>
 
           <p>
-            I last updated this page on December 11, 2026. I will update it if the
+            If you visit the homepage on a holiday, your browser remembers which
+            one so you can collect them. That list stays on your device.
+          </p>
+
+          <p ref={lastWords}>
+            I last updated this page on December 23, 2026. I will update it if the
             site starts collecting anything meaningfully different.
           </p>
         </div>

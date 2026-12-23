@@ -21,6 +21,9 @@ export default function NotFound() {
   return (
     <div className="page-shell">
       <RouteMeta {...notFoundMetadata} path={location.pathname} />
+      <p aria-hidden="true" data-egg="lost" className="mb-4 w-max cursor-pointer touch-none select-none font-hero text-[clamp(6rem,18vw,9rem)] font-semibold leading-none text-white/40">
+        <span className="inline-block">4</span><span className="inline-block">0</span><span className="inline-block">4</span>
+      </p>
       <h1 className="page-title">Took a wrong turn.</h1>
       <p className="page-lead mt-5">
         That page is gone, or I moved it and forgot to leave a sign.

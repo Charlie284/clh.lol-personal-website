@@ -9,6 +9,7 @@ import { projectsList } from "../data/projects";
 import { formatBlogDate, getAllBlogPosts } from "../lib/blog";
 import { hidePopoverOnFocusLeave } from "../lib/popover";
 import { getHoliday, type Holiday } from "../lib/holidays";
+import { knockDotLoose } from "../lib/looseDot";
 const subscribeToHydration = () => () => {};
 
 function useHydratedReducedMotion() {
@@ -22,12 +23,16 @@ function useHydratedReducedMotion() {
 const getCurrentHoliday = () => getHoliday();
 const useHoliday = () => React.useSyncExternalStore(subscribeToHydration, getCurrentHoliday, () => undefined);
 
+const isPastBedtime = () => { const hour = new Date().getHours(); return hour >= 2 && hour < 5; };
+const usePastBedtime = () => React.useSyncExternalStore(subscribeToHydration, isPastBedtime, () => false);
+
 /* ---------- Hero name: per-letter depth + spotlight (no block tilt) ---------- */
 
 const heroNameLetters = Array.from("Charlie");
 
 function HeroName({ prefersReducedMotion, holiday }: { prefersReducedMotion: boolean | null; holiday?: Holiday }) {
   const ref = useRef<HTMLDivElement>(null);
+  const isLate = usePastBedtime();
   const [isTouch, setIsTouch] = React.useState(false);
 
   React.useEffect(() => {
@@ -57,6 +62,7 @@ function HeroName({ prefersReducedMotion, holiday }: { prefersReducedMotion: boo
         updateLetters((event.clientX - rect.left) / rect.width - 0.5);
       }}
       onPointerLeave={() => updateLetters(0)}
+      onClick={(event) => { if (event.target) knockDotLoose(event.target, event.clientY, holiday); }}
       className="flex flex-col items-center select-none overflow-visible"
       style={{ perspective: 1000, zIndex: 10 }}
     >
@@ -65,7 +71,7 @@ function HeroName({ prefersReducedMotion, holiday }: { prefersReducedMotion: boo
       >
         {holiday?.greeting
           ? <span className="inline-block -translate-y-[0.3em] text-[min(0.7em,6vw)]">{holiday.greeting}</span>
-          : <span>Hi, I&rsquo;m</span>}
+          : <span>{isLate ? "Go to bed. I’m" : "Hi, I’m"}</span>}
       </div>
       <h1
         aria-label="Charlie"
@@ -103,7 +109,7 @@ const recentPosts = getAllBlogPosts().slice(0, 3);
 
 function WorkSection() {
   return (
-    <section aria-label="Featured projects" className="shell relative z-10 space-y-20 pb-20 md:space-y-28 md:pb-28">
+    <section aria-label="Featured projects" data-egg-wall="" className="shell relative z-10 space-y-20 pb-20 md:space-y-28 md:pb-28">
       <article>
         <Link to="/projects/startle" className="group block" aria-labelledby="work-startle">
           <img

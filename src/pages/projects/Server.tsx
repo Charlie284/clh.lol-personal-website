@@ -27,6 +27,7 @@ export default function Server() {
     <CaseStudy
       path="/projects/server"
       title="Homelab"
+      titleEgg="homelab"
       lead="An old PC running Ubuntu Server, Jellyfin, Homarr, and the other services I would rather host myself."
       facts={projectFacts}
     >

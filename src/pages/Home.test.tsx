@@ -120,6 +120,43 @@ describe("Holidays", () => {
   });
 });
 
+describe("Loose dot", () => {
+  const clickLetterI = (search: string, clientY: number) => {
+    window.history.replaceState(null, "", `/${search}`);
+    const { container } = render(<MemoryRouter><Home /></MemoryRouter>);
+    const letter = container.querySelectorAll<HTMLElement>("[data-hero-letter]")[5];
+    letter.style.fontSize = "200px";
+    fireEvent.click(letter, { clientY });
+    return letter;
+  };
+  afterEach(() => {
+    window.history.replaceState(null, "", "/");
+    document.querySelectorAll("[data-loose-dot]").forEach((dot) => dot.remove());
+  });
+
+  it("falls off when clicked and leaves the heading readable", () => {
+    const letter = clickLetterI("", 20);
+    expect(document.querySelector("[data-loose-dot]")).toBeInTheDocument();
+    expect(letter).toHaveTextContent("ı");
+    expect(screen.getByRole("heading", { level: 1, name: "Charlie" })).toBeInTheDocument();
+  });
+
+  it("drops the holiday artwork when there is some", () => {
+    const letter = clickLetterI("?holiday=halloween", 20);
+    expect(document.querySelector("[data-loose-dot] svg")).toBeInTheDocument();
+    expect(letter.querySelector("[data-holiday-dot]")).not.toBeVisible();
+  });
+
+  it.each([
+    ["the stem is clicked", "", 120],
+    ["the i is upside down", "?holiday=april-fools", 20],
+    ["the i is a lightsaber", "?holiday=may-4", 20],
+  ])("stays put when %s", (_, search, clientY) => {
+    clickLetterI(search, clientY);
+    expect(document.querySelector("[data-loose-dot]")).not.toBeInTheDocument();
+  });
+});
+
 describe("Homepage contact", () => {
   it("links to Charlie's GitHub profile from the hero", () => {
     render(

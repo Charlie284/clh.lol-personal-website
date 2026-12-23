@@ -82,6 +82,11 @@ export default function Startle() {
     <CaseStudy
       path="/projects/startle"
       title="Startle"
+      icon={
+        <button type="button" data-egg="startle" aria-label="Poke the Startle icon" className="shrink-0">
+          <img src="/startle-app-icon.webp" alt="" width={72} height={72} className="h-14 w-14 rounded-xl sm:h-[4.5rem] sm:w-[4.5rem]" />
+        </button>
+      }
       lead="A menu bar app that plays local videos on a schedule. The hard part was not the timer. It was making every interruption safe and easy to stop."
       facts={projectFacts}
       artifact={artifact}

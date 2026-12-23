@@ -114,12 +114,16 @@ export default function Projects() {
               <motion.div
                 layout
                 key={proj.href}
+                className="relative"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0, transition: { duration: 0.1 } }}
                 transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
               >
                 <SharedCard item={proj} projectsReturnTo={projectsReturnTo} />
+                {proj.title === "Username Generator" && (
+                  <button type="button" data-egg="dice" aria-label="Roll a username for me" className="absolute right-0 top-5 min-h-11 min-w-11 text-4xl leading-none text-white/65 transition-colors hover:text-white sm:top-6">⚄</button>
+                )}
               </motion.div>
             ))}
           </AnimatePresence>
